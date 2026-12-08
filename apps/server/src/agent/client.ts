@@ -19,3 +19,8 @@ export function getAnthropicClient(): Anthropic {
   }
   return client;
 }
+
+/** Swap in a stand-in client (the offline eval's scripted model). Pass undefined to reset. */
+export function setAnthropicClient(replacement: Anthropic | undefined): void {
+  client = replacement;
+}

@@ -39,3 +39,25 @@ jobs:
       - run: npm run db:generate
       - run: npm run build
       - run: npm test
+
+      # Free eval checks (no API calls): every planted scenario still raises
+      # its incident, and the rule-based baseline still scores the same.
+      - name: Eval (detection + no-AI baseline)
+        working-directory: apps/server
+        env:
+          EVAL_DATABASE_URL: postgresql://tracewell:tracewell@localhost:5432/tracewell_eval?schema=public
+        run: |
+          npx tsx eval/run.ts --dry
+          npx tsx eval/run.ts --baseline
+
+  terraform:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infra/aws
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - run: terraform fmt -check -recursive
+      - run: terraform init -backend=false
+      - run: terraform validate

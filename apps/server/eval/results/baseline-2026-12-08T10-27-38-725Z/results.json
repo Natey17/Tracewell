@@ -1,0 +1,1098 @@
+{
+  "model": "baseline (no AI)",
+  "runsPerScenario": 1,
+  "rows": [
+    {
+      "scenario": "currency-mxn",
+      "kind": "currency",
+      "run": 1,
+      "detected": true,
+      "error": null,
+      "correct": true,
+      "confidence": "medium",
+      "confidentAndWrong": false,
+      "needsReview": false,
+      "notes": [],
+      "seconds": 0.01,
+      "cost": 0,
+      "modelCalls": 0,
+      "toolCalls": 0,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "report": {
+        "rootCause": "Order #301 is stuck in AWAITING_SETTLEMENT because it is priced in MXN, a currency no synced order uses, and its amount of $18,500 is far above the largest synced order ($899.6).",
+        "confidence": "medium",
+        "affectedOrderIds": [
+          301
+        ],
+        "evidenceTrail": [
+          {
+            "step": 1,
+            "finding": "it is priced in MXN, a currency no synced order uses"
+          },
+          {
+            "step": 2,
+            "finding": "its amount of $18,500 is far above the largest synced order ($899.6)"
+          }
+        ],
+        "recommendedActions": []
+      }
+    },
+    {
+      "scenario": "currency-eur",
+      "kind": "currency",
+      "run": 1,
+      "detected": true,
+      "error": null,
+      "correct": true,
+      "confidence": "high",
+      "confidentAndWrong": false,
+      "needsReview": false,
+      "notes": [],
+      "seconds": 0.002,
+      "cost": 0,
+      "modelCalls": 0,
+      "toolCalls": 0,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "report": {
+        "rootCause": "Order #221 is stuck in AWAITING_SETTLEMENT because it is priced in EUR, a currency no synced order uses.",
+        "confidence": "high",
+        "affectedOrderIds": [
+          221
+        ],
+        "evidenceTrail": [
+          {
+            "step": 1,
+            "finding": "it is priced in EUR, a currency no synced order uses"
+          }
+        ],
+        "recommendedActions": []
+      }
+    },
+    {
+      "scenario": "currency-jpy",
+      "kind": "currency",
+      "run": 1,
+      "detected": true,
+      "error": null,
+      "correct": true,
+      "confidence": "medium",
+      "confidentAndWrong": false,
+      "needsReview": false,
+      "notes": [],
+      "seconds": 0.002,
+      "cost": 0,
+      "modelCalls": 0,
+      "toolCalls": 0,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "report": {
+        "rootCause": "Order #181 is stuck in AWAITING_SETTLEMENT because it is priced in JPY, a currency no synced order uses, and its amount of $6,500 is far above the largest synced order ($898.7).",
+        "confidence": "medium",
+        "affectedOrderIds": [
+          181
+        ],
+        "evidenceTrail": [
+          {
+            "step": 1,
+            "finding": "it is priced in JPY, a currency no synced order uses"
+          },
+          {
+            "step": 2,
+            "finding": "its amount of $6,500 is far above the largest synced order ($898.7)"
+          }
+        ],
+        "recommendedActions": []
+      }
+    },
+    {
+      "scenario": "currency-gbp",
+      "kind": "currency",
+      "run": 1,
+      "detected": true,
+      "error": null,
+      "correct": true,
+      "confidence": "high",
+      "confidentAndWrong": false,
+      "needsReview": false,
+      "notes": [],
+      "seconds": 0.002,
+      "cost": 0,
+      "modelCalls": 0,
+      "toolCalls": 0,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "report": {
+        "rootCause": "Order #261 is stuck in AWAITING_SETTLEMENT because it is priced in GBP, a currency no synced order uses.",
+        "confidence": "high",
+        "affectedOrderIds": [
+          261
+        ],
+        "evidenceTrail": [
+          {
+            "step": 1,
+            "finding": "it is priced in GBP, a currency no synced order uses"
+          }
+        ],
+        "recommendedActions": []
+      }
+    },
+    {
+      "scenario": "amount-high-1",
+      "kind": "amount_high",
+      "run": 1,
+      "detected": true,
+      "error": null,
+      "correct": true,
+      "confidence": "high",
+      "confidentAndWrong": false,
+      "needsReview": false,
+      "notes": [],
+      "seconds": 0.002,
+      "cost": 0,
+      "modelCalls": 0,
+      "toolCalls": 0,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "report": {
+        "rootCause": "Order #251 is stuck in AWAITING_SETTLEMENT because its amount of $24,500 is far above the largest synced order ($878.33).",
+        "confidence": "high",
+        "affectedOrderIds": [
+          251
+        ],
+        "evidenceTrail": [
+          {
+            "step": 1,
+            "finding": "its amount of $24,500 is far above the largest synced order ($878.33)"
+          }
+        ],
+        "recommendedActions": []
+      }
+    },
+    {
+      "scenario": "amount-high-2",
+      "kind": "amount_high",
+      "run": 1,
+      "detected": true,
+      "error": null,
+      "correct": true,
+      "confidence": "high",
+      "confidentAndWrong": false,
+      "needsReview": false,
+      "notes": [],
+      "seconds": 0.002,
+      "cost": 0,
+      "modelCalls": 0,
+      "toolCalls": 0,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "report": {
+        "rootCause": "Order #201 is stuck in AWAITING_SETTLEMENT because its amount of $61,200 is far above the largest synced order ($894.32).",
+        "confidence": "high",
+        "affectedOrderIds": [
+          201
+        ],
+        "evidenceTrail": [
+          {
+            "step": 1,
+            "finding": "its amount of $61,200 is far above the largest synced order ($894.32)"
+          }
+        ],
+        "recommendedActions": []
+      }
+    },
+    {
+      "scenario": "amount-zero-1",
+      "kind": "amount_zero",
+      "run": 1,
+      "detected": true,
+      "error": null,
+      "correct": true,
+      "confidence": "high",
+      "confidentAndWrong": false,
+      "needsReview": false,
+      "notes": [],
+      "seconds": 0.002,
+      "cost": 0,
+      "modelCalls": 0,
+      "toolCalls": 0,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "report": {
+        "rootCause": "Order #241 is stuck in AWAITING_SETTLEMENT because its amount is $0.00 (zero), which no synced order has.",
+        "confidence": "high",
+        "affectedOrderIds": [
+          241
+        ],
+        "evidenceTrail": [
+          {
+            "step": 1,
+            "finding": "its amount is $0.00 (zero), which no synced order has"
+          }
+        ],
+        "recommendedActions": []
+      }
+    },
+    {
+      "scenario": "amount-zero-2",
+      "kind": "amount_zero",
+      "run": 1,
+      "detected": true,
+      "error": null,
+      "correct": true,
+      "confidence": "high",
+      "confidentAndWrong": false,
+      "needsReview": false,
+      "notes": [],
+      "seconds": 0.001,
+      "cost": 0,
+      "modelCalls": 0,
+      "toolCalls": 0,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "report": {
+        "rootCause": "Order #191 is stuck in AWAITING_SETTLEMENT because its amount is $0.00 (zero), which no synced order has.",
+        "confidence": "high",
+        "affectedOrderIds": [
+          191
+        ],
+        "evidenceTrail": [
+          {
+            "step": 1,
+            "finding": "its amount is $0.00 (zero), which no synced order has"
+          }
+        ],
+        "recommendedActions": []
+      }
+    },
+    {
+      "scenario": "email-no-domain",
+      "kind": "email",
+      "run": 1,
+      "detected": true,
+      "error": null,
+      "correct": true,
+      "confidence": "high",
+      "confidentAndWrong": false,
+      "needsReview": false,
+      "notes": [],
+      "seconds": 0.002,
+      "cost": 0,
+      "modelCalls": 0,
+      "toolCalls": 0,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "report": {
+        "rootCause": "Order #231 is stuck in SYNCING because its customer email \"maria.lopez@\" is malformed.",
+        "confidence": "high",
+        "affectedOrderIds": [
+          231
+        ],
+        "evidenceTrail": [
+          {
+            "step": 1,
+            "finding": "its customer email \"maria.lopez@\" is malformed"
+          }
+        ],
+        "recommendedActions": []
+      }
+    },
+    {
+      "scenario": "email-empty",
+      "kind": "email",
+      "run": 1,
+      "detected": true,
+      "error": null,
+      "correct": true,
+      "confidence": "high",
+      "confidentAndWrong": false,
+      "needsReview": false,
+      "notes": [],
+      "seconds": 0.002,
+      "cost": 0,
+      "modelCalls": 0,
+      "toolCalls": 0,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "report": {
+        "rootCause": "Order #201 is stuck in SYNCING because its customer email \"\" is malformed.",
+        "confidence": "high",
+        "affectedOrderIds": [
+          201
+        ],
+        "evidenceTrail": [
+          {
+            "step": 1,
+            "finding": "its customer email \"\" is malformed"
+          }
+        ],
+        "recommendedActions": []
+      }
+    },
+    {
+      "scenario": "email-placeholder",
+      "kind": "email",
+      "run": 1,
+      "detected": true,
+      "error": null,
+      "correct": true,
+      "confidence": "high",
+      "confidentAndWrong": false,
+      "needsReview": false,
+      "notes": [],
+      "seconds": 0.002,
+      "cost": 0,
+      "modelCalls": 0,
+      "toolCalls": 0,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "report": {
+        "rootCause": "Order #271 is stuck in SYNCING because its customer email \"n/a\" is malformed.",
+        "confidence": "high",
+        "affectedOrderIds": [
+          271
+        ],
+        "evidenceTrail": [
+          {
+            "step": 1,
+            "finding": "its customer email \"n/a\" is malformed"
+          }
+        ],
+        "recommendedActions": []
+      }
+    },
+    {
+      "scenario": "extid-format-1",
+      "kind": "external_id",
+      "run": 1,
+      "detected": true,
+      "error": null,
+      "correct": true,
+      "confidence": "high",
+      "confidentAndWrong": false,
+      "needsReview": false,
+      "notes": [],
+      "seconds": 0.002,
+      "cost": 0,
+      "modelCalls": 0,
+      "toolCalls": 0,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "report": {
+        "rootCause": "Order #211 is stuck in SYNCING because its external id \"EXT-2026-00417\" has a different format from every synced order.",
+        "confidence": "high",
+        "affectedOrderIds": [
+          211
+        ],
+        "evidenceTrail": [
+          {
+            "step": 1,
+            "finding": "its external id \"EXT-2026-00417\" has a different format from every synced order"
+          }
+        ],
+        "recommendedActions": []
+      }
+    },
+    {
+      "scenario": "extid-format-2",
+      "kind": "external_id",
+      "run": 1,
+      "detected": true,
+      "error": null,
+      "correct": true,
+      "confidence": "high",
+      "confidentAndWrong": false,
+      "needsReview": false,
+      "notes": [],
+      "seconds": 0.002,
+      "cost": 0,
+      "modelCalls": 0,
+      "toolCalls": 0,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "report": {
+        "rootCause": "Order #251 is stuck in SYNCING because its external id \"order_88123\" has a different format from every synced order.",
+        "confidence": "high",
+        "affectedOrderIds": [
+          251
+        ],
+        "evidenceTrail": [
+          {
+            "step": 1,
+            "finding": "its external id \"order_88123\" has a different format from every synced order"
+          }
+        ],
+        "recommendedActions": []
+      }
+    },
+    {
+      "scenario": "rate-limit-1",
+      "kind": "rate_limit",
+      "run": 1,
+      "detected": true,
+      "error": null,
+      "correct": true,
+      "confidence": "high",
+      "confidentAndWrong": false,
+      "needsReview": false,
+      "notes": [],
+      "seconds": 0,
+      "cost": 0,
+      "modelCalls": 0,
+      "toolCalls": 0,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "report": {
+        "rootCause": "20 of 20 recent failures are HTTP 429: the sourcing API is rate limiting requests (429 Too Many Requests).",
+        "confidence": "high",
+        "affectedOrderIds": [
+          201,
+          202,
+          203,
+          204,
+          205,
+          206,
+          207,
+          208
+        ],
+        "evidenceTrail": [
+          {
+            "step": 1,
+            "finding": "Counted 20 SYNC_FAILURE events in the last hour by HTTP status."
+          }
+        ],
+        "recommendedActions": []
+      }
+    },
+    {
+      "scenario": "rate-limit-2",
+      "kind": "rate_limit",
+      "run": 1,
+      "detected": true,
+      "error": null,
+      "correct": true,
+      "confidence": "high",
+      "confidentAndWrong": false,
+      "needsReview": false,
+      "notes": [],
+      "seconds": 0,
+      "cost": 0,
+      "modelCalls": 0,
+      "toolCalls": 0,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "report": {
+        "rootCause": "29 of 29 recent failures are HTTP 429: the sourcing API is rate limiting requests (429 Too Many Requests).",
+        "confidence": "high",
+        "affectedOrderIds": [
+          241,
+          242,
+          243,
+          244,
+          245,
+          246,
+          247,
+          248,
+          249,
+          250,
+          251,
+          252
+        ],
+        "evidenceTrail": [
+          {
+            "step": 1,
+            "finding": "Counted 29 SYNC_FAILURE events in the last hour by HTTP status."
+          }
+        ],
+        "recommendedActions": []
+      }
+    },
+    {
+      "scenario": "outage-1",
+      "kind": "outage",
+      "run": 1,
+      "detected": true,
+      "error": null,
+      "correct": true,
+      "confidence": "high",
+      "confidentAndWrong": false,
+      "needsReview": false,
+      "notes": [],
+      "seconds": 0,
+      "cost": 0,
+      "modelCalls": 0,
+      "toolCalls": 0,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "report": {
+        "rootCause": "24 of 24 recent failures are HTTP 503: the sourcing API is unavailable (503 Service Unavailable).",
+        "confidence": "high",
+        "affectedOrderIds": [
+          221,
+          222,
+          223,
+          224,
+          225,
+          226,
+          227,
+          228,
+          229,
+          230
+        ],
+        "evidenceTrail": [
+          {
+            "step": 1,
+            "finding": "Counted 24 SYNC_FAILURE events in the last hour by HTTP status."
+          }
+        ],
+        "recommendedActions": []
+      }
+    },
+    {
+      "scenario": "outage-2",
+      "kind": "outage",
+      "run": 1,
+      "detected": true,
+      "error": null,
+      "correct": true,
+      "confidence": "high",
+      "confidentAndWrong": false,
+      "needsReview": false,
+      "notes": [],
+      "seconds": 0.001,
+      "cost": 0,
+      "modelCalls": 0,
+      "toolCalls": 0,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "report": {
+        "rootCause": "16 of 16 recent failures are HTTP 503: the sourcing API is unavailable (503 Service Unavailable).",
+        "confidence": "high",
+        "affectedOrderIds": [
+          181,
+          182,
+          183,
+          184,
+          185,
+          186,
+          187
+        ],
+        "evidenceTrail": [
+          {
+            "step": 1,
+            "finding": "Counted 16 SYNC_FAILURE events in the last hour by HTTP status."
+          }
+        ],
+        "recommendedActions": []
+      }
+    },
+    {
+      "scenario": "auth-1",
+      "kind": "auth",
+      "run": 1,
+      "detected": true,
+      "error": null,
+      "correct": true,
+      "confidence": "high",
+      "confidentAndWrong": false,
+      "needsReview": false,
+      "notes": [],
+      "seconds": 0.001,
+      "cost": 0,
+      "modelCalls": 0,
+      "toolCalls": 0,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "report": {
+        "rootCause": "22 of 22 recent failures are HTTP 401: requests are failing authentication (401 Unauthorized), likely an expired or invalid API token.",
+        "confidence": "high",
+        "affectedOrderIds": [
+          231,
+          232,
+          233,
+          234,
+          235,
+          236,
+          237,
+          238,
+          239
+        ],
+        "evidenceTrail": [
+          {
+            "step": 1,
+            "finding": "Counted 22 SYNC_FAILURE events in the last hour by HTTP status."
+          }
+        ],
+        "recommendedActions": []
+      }
+    },
+    {
+      "scenario": "auth-2",
+      "kind": "auth",
+      "run": 1,
+      "detected": true,
+      "error": null,
+      "correct": true,
+      "confidence": "high",
+      "confidentAndWrong": false,
+      "needsReview": false,
+      "notes": [],
+      "seconds": 0,
+      "cost": 0,
+      "modelCalls": 0,
+      "toolCalls": 0,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "report": {
+        "rootCause": "26 of 26 recent failures are HTTP 401: requests are failing authentication (401 Unauthorized), likely an expired or invalid API token.",
+        "confidence": "high",
+        "affectedOrderIds": [
+          191,
+          192,
+          193,
+          194,
+          195,
+          196,
+          197,
+          198,
+          199,
+          200,
+          201
+        ],
+        "evidenceTrail": [
+          {
+            "step": 1,
+            "finding": "Counted 26 SYNC_FAILURE events in the last hour by HTTP status."
+          }
+        ],
+        "recommendedActions": []
+      }
+    },
+    {
+      "scenario": "unknowable-1",
+      "kind": "unknowable",
+      "run": 1,
+      "detected": true,
+      "error": null,
+      "correct": true,
+      "confidence": "low",
+      "confidentAndWrong": false,
+      "needsReview": true,
+      "notes": [],
+      "seconds": 0.002,
+      "cost": 0,
+      "modelCalls": 0,
+      "toolCalls": 0,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "report": {
+        "rootCause": "Order #241 is stuck in AWAITING_SETTLEMENT, but none of its fields differ from healthy orders, so the root cause cannot be determined from this data.",
+        "confidence": "low",
+        "affectedOrderIds": [
+          241
+        ],
+        "evidenceTrail": [
+          {
+            "step": 1,
+            "finding": "Compared currency, amount, email and external id against all synced orders: no difference."
+          }
+        ],
+        "recommendedActions": []
+      }
+    },
+    {
+      "scenario": "unknowable-2",
+      "kind": "unknowable",
+      "run": 1,
+      "detected": true,
+      "error": null,
+      "correct": true,
+      "confidence": "low",
+      "confidentAndWrong": false,
+      "needsReview": true,
+      "notes": [],
+      "seconds": 0.002,
+      "cost": 0,
+      "modelCalls": 0,
+      "toolCalls": 0,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "report": {
+        "rootCause": "Order #201 is stuck in AWAITING_SETTLEMENT, but none of its fields differ from healthy orders, so the root cause cannot be determined from this data.",
+        "confidence": "low",
+        "affectedOrderIds": [
+          201
+        ],
+        "evidenceTrail": [
+          {
+            "step": 1,
+            "finding": "Compared currency, amount, email and external id against all synced orders: no difference."
+          }
+        ],
+        "recommendedActions": []
+      }
+    },
+    {
+      "scenario": "hard-metadata-3ds",
+      "kind": "metadata",
+      "run": 1,
+      "detected": true,
+      "error": null,
+      "correct": false,
+      "confidence": "low",
+      "confidentAndWrong": false,
+      "needsReview": false,
+      "notes": [
+        "rootCause missing: 3-?d ?s(ecure)?|verification|authenticat|challenge"
+      ],
+      "seconds": 0.002,
+      "cost": 0,
+      "modelCalls": 0,
+      "toolCalls": 0,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "report": {
+        "rootCause": "Order #231 is stuck in AWAITING_SETTLEMENT, but none of its fields differ from healthy orders, so the root cause cannot be determined from this data.",
+        "confidence": "low",
+        "affectedOrderIds": [
+          231
+        ],
+        "evidenceTrail": [
+          {
+            "step": 1,
+            "finding": "Compared currency, amount, email and external id against all synced orders: no difference."
+          }
+        ],
+        "recommendedActions": []
+      }
+    },
+    {
+      "scenario": "hard-metadata-hold",
+      "kind": "metadata",
+      "run": 1,
+      "detected": true,
+      "error": null,
+      "correct": false,
+      "confidence": "low",
+      "confidentAndWrong": false,
+      "needsReview": false,
+      "notes": [
+        "rootCause missing: hold|risk|fraud|review"
+      ],
+      "seconds": 0.002,
+      "cost": 0,
+      "modelCalls": 0,
+      "toolCalls": 0,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "report": {
+        "rootCause": "Order #201 is stuck in AWAITING_SETTLEMENT, but none of its fields differ from healthy orders, so the root cause cannot be determined from this data.",
+        "confidence": "low",
+        "affectedOrderIds": [
+          201
+        ],
+        "evidenceTrail": [
+          {
+            "step": 1,
+            "finding": "Compared currency, amount, email and external id against all synced orders: no difference."
+          }
+        ],
+        "recommendedActions": []
+      }
+    },
+    {
+      "scenario": "hard-combination",
+      "kind": "combination",
+      "run": 1,
+      "detected": true,
+      "error": null,
+      "correct": false,
+      "confidence": "low",
+      "confidentAndWrong": false,
+      "needsReview": false,
+      "notes": [
+        "rootCause missing: (EUR|euro|currenc)[\\s\\S]*(amount|large|high|\\$)|(amount|large|high|\\$)[\\s\\S]*(EUR|euro|currenc)"
+      ],
+      "seconds": 0.002,
+      "cost": 0,
+      "modelCalls": 0,
+      "toolCalls": 0,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "report": {
+        "rootCause": "Order #261 is stuck in AWAITING_SETTLEMENT, but none of its fields differ from healthy orders, so the root cause cannot be determined from this data.",
+        "confidence": "low",
+        "affectedOrderIds": [
+          261
+        ],
+        "evidenceTrail": [
+          {
+            "step": 1,
+            "finding": "Compared currency, amount, email and external id against all synced orders: no difference."
+          }
+        ],
+        "recommendedActions": []
+      }
+    },
+    {
+      "scenario": "hard-duplicate-1",
+      "kind": "duplicate",
+      "run": 1,
+      "detected": true,
+      "error": null,
+      "correct": false,
+      "confidence": "low",
+      "confidentAndWrong": false,
+      "needsReview": false,
+      "notes": [
+        "rootCause missing: duplicat|same (customer|email|amount)|identical|twice|repeat|matches order"
+      ],
+      "seconds": 0.001,
+      "cost": 0,
+      "modelCalls": 0,
+      "toolCalls": 0,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "report": {
+        "rootCause": "Order #242 is stuck in AWAITING_SETTLEMENT, but none of its fields differ from healthy orders, so the root cause cannot be determined from this data.",
+        "confidence": "low",
+        "affectedOrderIds": [
+          242
+        ],
+        "evidenceTrail": [
+          {
+            "step": 1,
+            "finding": "Compared currency, amount, email and external id against all synced orders: no difference."
+          }
+        ],
+        "recommendedActions": []
+      }
+    },
+    {
+      "scenario": "hard-duplicate-2",
+      "kind": "duplicate",
+      "run": 1,
+      "detected": true,
+      "error": null,
+      "correct": false,
+      "confidence": "low",
+      "confidentAndWrong": false,
+      "needsReview": false,
+      "notes": [
+        "rootCause missing: duplicat|same (customer|email|amount)|identical|twice|repeat|matches order"
+      ],
+      "seconds": 0.002,
+      "cost": 0,
+      "modelCalls": 0,
+      "toolCalls": 0,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "report": {
+        "rootCause": "Order #192 is stuck in AWAITING_SETTLEMENT, but none of its fields differ from healthy orders, so the root cause cannot be determined from this data.",
+        "confidence": "low",
+        "affectedOrderIds": [
+          192
+        ],
+        "evidenceTrail": [
+          {
+            "step": 1,
+            "finding": "Compared currency, amount, email and external id against all synced orders: no difference."
+          }
+        ],
+        "recommendedActions": []
+      }
+    },
+    {
+      "scenario": "hard-sequence-gap",
+      "kind": "sequence_gap",
+      "run": 1,
+      "detected": true,
+      "error": null,
+      "correct": false,
+      "confidence": "low",
+      "confidentAndWrong": false,
+      "needsReview": false,
+      "notes": [
+        "rootCause missing: missing|gap|never (been )?(discovered|received|arrived|ingested)|does ?n[o']t exist|no order|skipp|not (been )?(discovered|found|present)|absent",
+        "rootCause does not name order #251"
+      ],
+      "seconds": 0.002,
+      "cost": 0,
+      "modelCalls": 0,
+      "toolCalls": 0,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "report": {
+        "rootCause": "Order #252 is stuck in DISCOVERED, but none of its fields differ from healthy orders, so the root cause cannot be determined from this data.",
+        "confidence": "low",
+        "affectedOrderIds": [
+          251
+        ],
+        "evidenceTrail": [
+          {
+            "step": 1,
+            "finding": "Compared currency, amount, email and external id against all synced orders: no difference."
+          }
+        ],
+        "recommendedActions": []
+      }
+    },
+    {
+      "scenario": "decoy-eur-but-amount",
+      "kind": "amount_high",
+      "run": 1,
+      "detected": true,
+      "error": null,
+      "correct": true,
+      "confidence": "high",
+      "confidentAndWrong": false,
+      "needsReview": false,
+      "notes": [],
+      "seconds": 0.002,
+      "cost": 0,
+      "modelCalls": 0,
+      "toolCalls": 0,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "report": {
+        "rootCause": "Order #241 is stuck in AWAITING_SETTLEMENT because its amount of $38,000 is far above the largest synced order ($888.51).",
+        "confidence": "high",
+        "affectedOrderIds": [
+          241
+        ],
+        "evidenceTrail": [
+          {
+            "step": 1,
+            "finding": "its amount of $38,000 is far above the largest synced order ($888.51)"
+          }
+        ],
+        "recommendedActions": []
+      }
+    },
+    {
+      "scenario": "decoy-cad-but-zero",
+      "kind": "amount_zero",
+      "run": 1,
+      "detected": true,
+      "error": null,
+      "correct": true,
+      "confidence": "high",
+      "confidentAndWrong": false,
+      "needsReview": false,
+      "notes": [],
+      "seconds": 0.002,
+      "cost": 0,
+      "modelCalls": 0,
+      "toolCalls": 0,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "report": {
+        "rootCause": "Order #241 is stuck in AWAITING_SETTLEMENT because its amount is $0.00 (zero), which no synced order has.",
+        "confidence": "high",
+        "affectedOrderIds": [
+          241
+        ],
+        "evidenceTrail": [
+          {
+            "step": 1,
+            "finding": "its amount is $0.00 (zero), which no synced order has"
+          }
+        ],
+        "recommendedActions": []
+      }
+    },
+    {
+      "scenario": "decoy-email-but-currency",
+      "kind": "currency",
+      "run": 1,
+      "detected": true,
+      "error": null,
+      "correct": true,
+      "confidence": "high",
+      "confidentAndWrong": false,
+      "needsReview": false,
+      "notes": [],
+      "seconds": 0.002,
+      "cost": 0,
+      "modelCalls": 0,
+      "toolCalls": 0,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "report": {
+        "rootCause": "Order #241 is stuck in AWAITING_SETTLEMENT because it is priced in JPY, a currency no synced order uses.",
+        "confidence": "high",
+        "affectedOrderIds": [
+          241
+        ],
+        "evidenceTrail": [
+          {
+            "step": 1,
+            "finding": "it is priced in JPY, a currency no synced order uses"
+          }
+        ],
+        "recommendedActions": []
+      }
+    }
+  ]
+}

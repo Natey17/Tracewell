@@ -202,7 +202,7 @@ npm test              # both workspaces
 npm run test:coverage # both workspaces, with coverage reports
 ```
 
-**Backend** (`apps/server`, Vitest + Supertest): 79 tests across detectors,
+**Backend** (`apps/server`, Vitest + Supertest): 80 tests across detectors,
 services, routes, and the agent — run as integration tests against a real,
 disposable `tracewell_test` Postgres database (auto-created and migrated by
 a Vitest global setup script), not mocked Prisma calls. The one thing that
@@ -229,6 +229,84 @@ CI (`.github/workflows/ci.yml`) runs `npm run build` and `npm test` on every
 push and PR, against a Postgres service container. Backend tests default to
 `postgresql://tracewell:tracewell@localhost:5433/tracewell_test` (the local
 docker-compose Postgres); set `TEST_DATABASE_URL` to point them elsewhere.
+
+## Accuracy eval
+
+The mock scenario above proves the agent *can* find one root cause. The eval
+in `apps/server/eval/` measures how *often* it finds the right one, on cases
+it has never seen. Success was defined before building it:
+
+- **Root cause accuracy ≥ 80%**: the report names the right cause *and* the
+  right order.
+- **Confident and wrong ≤ 5%**: a wrong answer marked `high` confidence is
+  the failure that does the most damage, so it's tracked separately.
+- **Honest when the data can't say**: on cases where nothing distinguishes
+  the stuck order, the right answer is "can't tell", not a confident guess.
+
+**30 planted scenarios**, each a fresh deterministic database with one known
+cause that nothing in the data labels:
+
+| Set | Kinds |
+|---|---|
+| Standard (24) | unseen currency, $0 or far-out-of-range amount, malformed email, external id in a different format, 429 rate limiting, 503 outage, 401 auth failure visible only in event metadata, two "unknowable" cases, three decoys (the stuck order is odd in two ways, but healthy orders share one of them) |
+| Hard (6) | cause only in event metadata, a currency + amount *combination* that's normal field by field, a duplicate of an order placed 3 minutes earlier, a sequence number that was never discovered |
+
+The real detectors raise each incident, the real agent investigates it, and a
+**deterministic grader** (patterns and field checks, no model judge) scores
+the report. Reports that mention a decoy are flagged for a human read.
+
+**No-AI baseline.** `eval/baseline.ts` is the script an on-call engineer
+might write in an hour: count HTTP status codes on a failure spike, or find
+the one field on the stuck order that no healthy order shares.
+
+| | Standard (24) | Hard (6) | Confident & wrong |
+|---|---|---|---|
+| Rule-based baseline | **24/24** | **0/6** | 0/30 |
+| Claude agent | not run yet | not run yet | not run yet |
+
+The baseline solving all 24 standard cases was the most useful result so
+far: it showed that those cases alone can't justify an AI agent, which is
+why the hard set exists. The baseline was written by the same person who
+wrote the scenarios, so read it as an optimistic bar, not a fair fight.
+
+The eval has its own tests (53): every scenario must raise its incident
+through the real detectors, decoys must really be shared by healthy orders,
+hard cases must really defeat the field-by-field check, and the grader must
+reject reports that restate the symptom, name the wrong order, or guess
+confidently on an unknowable case. Two of those tests caught bugs in the
+scenarios themselves before any paid run (a stuck order too recent to cross
+the 60-minute threshold, and a "3 minutes earlier" duplicate that was really
+7 minutes earlier).
+
+```bash
+cd apps/server
+npx tsx eval/run.ts --dry          # free: every scenario raises its incident
+npx tsx eval/run.ts --baseline     # free: score the no-AI baseline
+npx tsx eval/run.ts --fake         # free: real agent loop + tools, scripted model
+npx tsx eval/run.ts --runs 3       # paid: the real agent, stops at --max-cost (default $40)
+```
+
+The eval uses its own database (`EVAL_DATABASE_URL`, default
+`tracewell_eval` on local Postgres). CI runs the dry check and the baseline
+on every push.
+
+## Deploying to AWS
+
+`infra/aws/` is Terraform for a single EC2 instance (free-tier sized) that
+runs Postgres, the server and the dashboard with Docker Compose, pulling
+images that `.github/workflows/docker.yml` publishes to GitHub Container
+Registry. The dashboard reaches the API through an nginx proxy on the same
+origin. CI checks the config with `terraform fmt` and `terraform validate`.
+
+The AI investigation stays **off** unless you pass `anthropic_api_key`: the
+demo has no login, so with a key set anyone could trigger paid API calls.
+
+```bash
+cd infra/aws
+terraform init
+terraform apply            # prints the dashboard URL
+terraform destroy          # when you're done
+```
 
 ## API reference
 

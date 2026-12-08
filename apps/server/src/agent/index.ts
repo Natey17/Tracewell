@@ -67,7 +67,7 @@ const submittedReportSchema = z.object({
   recommendedActions: z.array(z.string()),
 });
 
-type SubmittedReport = z.infer<typeof submittedReportSchema>;
+export type SubmittedReport = z.infer<typeof submittedReportSchema>;
 
 export async function runInvestigation(incidentId: number): Promise<void> {
   const incident = await prisma.incident.findUnique({ where: { id: incidentId } });
@@ -111,13 +111,35 @@ export async function runInvestigation(incidentId: number): Promise<void> {
   }
 }
 
-async function investigate(incident: {
-  type: string;
-  severity: string;
-  title: string;
-  summary: string;
-  relatedOrderIds: number[];
-}): Promise<SubmittedReport> {
+/** Token and tool-call counts for one investigation, filled in as the loop runs. */
+export interface InvestigationStats {
+  modelCalls: number;
+  toolCalls: number;
+  inputTokens: number;
+  outputTokens: number;
+  cacheReadInputTokens: number;
+  cacheCreationInputTokens: number;
+}
+
+export function emptyInvestigationStats(): InvestigationStats {
+  return { modelCalls: 0, toolCalls: 0, inputTokens: 0, outputTokens: 0, cacheReadInputTokens: 0, cacheCreationInputTokens: 0 };
+}
+
+/**
+ * Runs the investigation loop without touching the incident/report tables.
+ * Used by runInvestigation and by the offline eval harness (apps/server/eval),
+ * which passes a stats object to measure tokens and tool calls per run.
+ */
+export async function investigate(
+  incident: {
+    type: string;
+    severity: string;
+    title: string;
+    summary: string;
+    relatedOrderIds: number[];
+  },
+  stats: InvestigationStats = emptyInvestigationStats()
+): Promise<SubmittedReport> {
   const anthropic = getAnthropicClient();
   const tools = [...anthropicToolDefinitions, SUBMIT_REPORT_TOOL];
 
@@ -142,6 +164,14 @@ async function investigate(incident: {
       tools,
       messages,
     });
+
+    stats.modelCalls++;
+    if (response.usage) {
+      stats.inputTokens += response.usage.input_tokens ?? 0;
+      stats.outputTokens += response.usage.output_tokens ?? 0;
+      stats.cacheReadInputTokens += response.usage.cache_read_input_tokens ?? 0;
+      stats.cacheCreationInputTokens += response.usage.cache_creation_input_tokens ?? 0;
+    }
 
     messages.push({ role: "assistant", content: response.content });
 
@@ -169,6 +199,7 @@ async function investigate(incident: {
 
     const toolResults: Anthropic.ToolResultBlockParam[] = [];
     for (const block of toolUseBlocks) {
+      stats.toolCalls++;
       const result = await executeTool(block.name, block.input);
       toolResults.push({
         type: "tool_result",

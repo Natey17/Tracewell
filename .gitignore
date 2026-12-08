@@ -10,3 +10,7 @@ apps/web/dist/
 coverage/
 .turbo/
 *.tsbuildinfo
+
+# eval dry runs (detection checks only)
+apps/server/eval/results/dry-*/
+apps/server/eval/results/fake-*/
