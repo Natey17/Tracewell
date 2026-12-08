@@ -1,0 +1,86 @@
+#!/bin/bash
+# First-boot setup for the Tracewell demo (rendered by Terraform templatefile).
+set -euo pipefail
+
+# 1 GB swap so a 1 GB instance can run Postgres + Node + nginx.
+if [ ! -f /swapfile ]; then
+  fallocate -l 1G /swapfile
+  chmod 600 /swapfile
+  mkswap /swapfile
+  swapon /swapfile
+  echo '/swapfile swap swap defaults 0 0' >> /etc/fstab
+fi
+
+dnf install -y docker
+systemctl enable --now docker
+
+mkdir -p /usr/local/lib/docker/cli-plugins
+curl -fsSL "https://github.com/docker/compose/releases/download/v2.29.7/docker-compose-linux-x86_64" \
+  -o /usr/local/lib/docker/cli-plugins/docker-compose
+chmod +x /usr/local/lib/docker/cli-plugins/docker-compose
+
+mkdir -p /opt/tracewell
+cd /opt/tracewell
+
+cat > .env <<ENVFILE
+POSTGRES_PASSWORD=${db_password}
+ANTHROPIC_API_KEY=${anthropic_api_key}
+ANTHROPIC_MODEL=${anthropic_model}
+ENVFILE
+chmod 600 .env
+
+cat > docker-compose.yml <<'COMPOSE'
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: tracewell
+      POSTGRES_PASSWORD: $${POSTGRES_PASSWORD}
+      POSTGRES_DB: tracewell
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tracewell"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  server:
+    image: ghcr.io/${image_owner}/tracewell-server:${image_tag}
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://tracewell:$${POSTGRES_PASSWORD}@postgres:5432/tracewell?schema=public
+      ANTHROPIC_API_KEY: $${ANTHROPIC_API_KEY}
+      ANTHROPIC_MODEL: $${ANTHROPIC_MODEL}
+      PORT: 4000
+
+  seed:
+    image: ghcr.io/${image_owner}/tracewell-server:${image_tag}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://tracewell:$${POSTGRES_PASSWORD}@postgres:5432/tracewell?schema=public
+    working_dir: /app/packages/db
+    entrypoint: ["sh", "-c", "npx prisma migrate deploy && npm run seed"]
+    profiles: ["seed"]
+
+  web:
+    image: ghcr.io/${image_owner}/tracewell-web:${image_tag}
+    restart: unless-stopped
+    depends_on:
+      - server
+    ports:
+      - "80:80"
+
+volumes:
+  pg_data:
+COMPOSE
+
+docker compose pull
+docker compose up -d postgres server web
+docker compose --profile seed run --rm seed

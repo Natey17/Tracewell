@@ -167,3 +167,20 @@ describe("runInvestigation", () => {
     await expect(runInvestigation(999999)).rejects.toThrow("not found");
   });
 });
+
+describe("investigate stats", () => {
+  it("adds up token usage and tool calls across the loop", async () => {
+    const { investigate, emptyInvestigationStats } = await import("./index");
+    const createMock = vi.fn();
+    vi.mocked(getAnthropicClient).mockReturnValue({ messages: { create: createMock } } as never);
+    createMock
+      .mockResolvedValueOnce({ ...toolUseMessage("get_pipeline_stats", {}), usage: { input_tokens: 100, output_tokens: 10, cache_read_input_tokens: 5 } })
+      .mockResolvedValueOnce({ ...toolUseMessage("submit_incident_report", VALID_REPORT, "tool_2"), usage: { input_tokens: 200, output_tokens: 20 } });
+
+    const stats = emptyInvestigationStats();
+    const report = await investigate({ type: "STUCK_ORDER", severity: "MEDIUM", title: "t", summary: "s", relatedOrderIds: [] }, stats);
+
+    expect(report.confidence).toBe("high");
+    expect(stats).toEqual({ modelCalls: 2, toolCalls: 1, inputTokens: 300, outputTokens: 30, cacheReadInputTokens: 5, cacheCreationInputTokens: 0 });
+  });
+});
