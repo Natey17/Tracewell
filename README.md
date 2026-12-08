@@ -262,7 +262,18 @@ the one field on the stuck order that no healthy order shares.
 | | Standard (24) | Hard (6) | Confident & wrong |
 |---|---|---|---|
 | Rule-based baseline | **24/24** | **0/6** | 0/30 |
-| Claude agent | not run yet | not run yet | not run yet |
+| Claude agent (`claude-sonnet-5`, partial) | **12/12** run so far | not run yet | 0/12 |
+
+**Claude agent, partial run (2026-12-08).** The first paid run stopped after
+12 of the 30 scenarios when the API account ran out of credit, so the other
+18 errored before the agent started and are not counted. The 12 that ran were
+all standard cases (4 currency, 4 amount, 3 email, 1 external id), and the
+agent got every one right, 10 at `high` confidence and 2 at `medium`. Each
+took 26 to 47 seconds and cost $0.06 to $0.21, $1.37 in total. On these cases
+the baseline does just as well for free, so this shows the agent works, not
+that it is worth paying for. The hard set, the decoys, the unknowable cases
+and the HTTP failure spikes are the comparison that matters, and they have
+not been run yet. Raw output: `apps/server/eval/results/2026-12-08T10-43-06-874Z/`.
 
 The baseline solving all 24 standard cases was the most useful result so
 far: it showed that those cases alone can't justify an AI agent, which is

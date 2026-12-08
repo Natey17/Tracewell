@@ -1,0 +1,1404 @@
+{
+  "model": "claude-sonnet-5",
+  "runsPerScenario": 1,
+  "rows": [
+    {
+      "scenario": "currency-mxn",
+      "kind": "currency",
+      "run": 1,
+      "detected": true,
+      "error": null,
+      "correct": true,
+      "confidence": "high",
+      "confidentAndWrong": false,
+      "needsReview": false,
+      "notes": [],
+      "seconds": 40.702,
+      "cost": 0.206302,
+      "modelCalls": 5,
+      "toolCalls": 10,
+      "inputTokens": 86616,
+      "outputTokens": 3307,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "report": {
+        "rootCause": "Order #301 (external ext_SysBpC79HC93, placed 2026-12-05T11:03Z) synced into the local DB normally within 5 minutes of discovery, but has never received a settlement confirmation webhook from the payments provider — it has been stuck in AWAITING_SETTLEMENT for ~3 days despite 9 settlement-check retries every 8-11 hours, each returning 'provider has not confirmed'. The key distinguishing feature of this order is that its currency is MXN with an amount of 1,850,000 cents (~18,500.00 MXN); every other order sampled (300 preceding + 50 following orders) is in USD and settles essentially instantly (settledAt == syncedAt in all cases). This strongly suggests the payments provider either doesn't support/webhook for this currency or mis-routed/dropped the settlement event for this specific MXN transaction, leaving it in permanent limbo. Because the order-sync pipeline processes orders strictly in sequence and only advances its cursor past an order once it reaches a terminal state (SYNCED/CANCELLED), order #301 sitting indefinitely in AWAITING_SETTLEMENT has frozen the cursor at sequence #300. All 50 subsequent orders (#302-#351), which are otherwise completely normal USD orders, have been discovered but never even attempted sync — they are blocked purely by queue ordering, not by any problem of their own. This is the cause of the 'BLOCKED_BACKLOG' alert: one stalled settlement is creating a growing backlog of unrelated healthy orders.",
+        "confidence": "high",
+        "affectedOrderIds": [
+          301,
+          302,
+          303,
+          304,
+          305,
+          306,
+          307,
+          308,
+          309,
+          310,
+          311,
+          312,
+          313,
+          314,
+          315,
+          316,
+          317,
+          318,
+          319,
+          320,
+          321,
+          322,
+          323,
+          324,
+          325
+        ],
+        "evidenceTrail": [
+          {
+            "step": 1,
+            "finding": "Pipeline stats show cursor stuck at sequence #300; 51 orders backlogged; recentFailureCount is 0 (no crashing/erroring), suggesting a stall rather than an error storm."
+          },
+          {
+            "step": 2,
+            "finding": "Order #301 is in AWAITING_SETTLEMENT with 9 settlement-check attempts over ~3 days, lastError: 'no webhook received from payments provider'."
+          },
+          {
+            "step": 3,
+            "finding": "Order #301's sync history shows normal DISCOVERED->SYNC_ATTEMPT->SYNC_SUCCESS within 5 minutes, then repeated SETTLEMENT_CHECK events every 8-11h all failing to confirm — settlement specifically is the broken step."
+          },
+          {
+            "step": 4,
+            "finding": "Order #302 (next in sequence) is still in DISCOVERED status with zero sync attempts, confirming the worker never even tried to process it — it's blocked behind #301, not independently failing."
+          },
+          {
+            "step": 5,
+            "finding": "Sampled 100+ SYNCED orders (seq 1-100, and 296-300 near the stall) — all are USD currency and settle within seconds/minutes of sync (settledAt == syncedAt), establishing this as the healthy baseline."
+          },
+          {
+            "step": 6,
+            "finding": "Order #301 is the only order with currency MXN (amount 1,850,000 cents) among all examined orders, and is the only one that failed to settle — the currency is the standout anomalous field."
+          },
+          {
+            "step": 7,
+            "finding": "Checked for BLOCKED_WAITING events globally — none found, indicating the pipeline doesn't log explicit blocking events; the stall is an implicit side-effect of strict sequential cursor advancement logic."
+          }
+        ],
+        "recommendedActions": [
+          "Escalate to the payments provider integration team to check why MXN-denominated orders are not generating settlement webhooks (possible missing currency support, routing misconfiguration, or webhook filter bug).",
+          "Manually investigate order #301 directly with the payments provider's dashboard/API using external id ext_SysBpC79HC93 to determine its true settlement state and either force a settlement confirmation or cancel/refund it.",
+          "Add a circuit-breaker / skip-ahead mechanism to the order-sync worker so a single stuck order in AWAITING_SETTLEMENT cannot block the cursor indefinitely for unrelated downstream orders (e.g. process out-of-order with per-order cursors, or cap retries and alert+quarantine after N failures).",
+          "Add monitoring/alerting specifically for 'order stuck in AWAITING_SETTLEMENT beyond X hours' so this is caught well before 71+ hours and a 51-order backlog accumulate.",
+          "Once root cause with provider is fixed or order #301 is manually resolved, verify the cursor advances and the 50 backlogged DISCOVERED orders (#302-#351) flow through sync normally."
+        ]
+      }
+    },
+    {
+      "scenario": "currency-eur",
+      "kind": "currency",
+      "run": 1,
+      "detected": true,
+      "error": null,
+      "correct": true,
+      "confidence": "high",
+      "confidentAndWrong": false,
+      "needsReview": false,
+      "notes": [],
+      "seconds": 46.823,
+      "cost": 0.150314,
+      "modelCalls": 5,
+      "toolCalls": 8,
+      "inputTokens": 55692,
+      "outputTokens": 3893,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "report": {
+        "rootCause": "Order #221 (ext_ZQBXxvVjt2oN) is a EUR-denominated order that has never received a settlement confirmation webhook from the payments provider. Every order processed before it (sequence #1-220, all sampled orders were USD) settled essentially instantly — settledAt equals syncedAt in every case, indicating the payments provider confirms USD orders synchronously/immediately. Order #221 synced into the local DB fine (SYNC_SUCCESS at 2026-12-05T11:08:47Z) but then entered AWAITING_SETTLEMENT and has been re-checked 7 times over ~3 days (every 8-12h) with the provider never confirming settlement for it — lastError explicitly states 'no webhook received from payments provider for this order'. This strongly suggests the payments provider either doesn't support/send webhooks for EUR transactions in this environment, or a currency-specific routing/configuration issue is preventing the webhook from being delivered or matched to this order. Because the order-sync pipeline processes orders strictly in sequence number order and advances its cursor only after an order fully resolves (cursor is currently stuck at 220, one behind #221), all 30 subsequent discovered orders (#222-#251, spanning Dec 5 - Dec 8) are stuck in DISCOVERED and have never even been attempted — they are a downstream symptom, not an independent problem. This also explains why dailySyncedCounts dropped to 0 starting Dec 6 even though new orders kept being discovered through Dec 8.",
+        "confidence": "high",
+        "affectedOrderIds": [
+          221,
+          222,
+          223,
+          224,
+          225,
+          226,
+          227,
+          228,
+          229,
+          230,
+          231,
+          232,
+          233,
+          234,
+          235,
+          236,
+          237,
+          238,
+          239,
+          240,
+          241,
+          242,
+          243,
+          244,
+          245,
+          246,
+          247,
+          248,
+          249,
+          250,
+          251
+        ],
+        "evidenceTrail": [
+          {
+            "step": 1,
+            "finding": "Pipeline stats show cursor stuck at sequence 220, 1 order AWAITING_SETTLEMENT (oldest stuck = #221), 30 orders backlogged in DISCOVERED, and dailySyncedCounts dropped to 0 from Dec 6 onward."
+          },
+          {
+            "step": 2,
+            "finding": "Order #221 detail: currency EUR, synced successfully at 11:08:47 on Dec 5, but attemptCount=9 settlement checks all failed with 'no webhook received from payments provider for this order'; last attempt Dec 8 06:03:47."
+          },
+          {
+            "step": 3,
+            "finding": "Sync history for #221 shows SYNC_SUCCESS followed by repeated SETTLEMENT_CHECK failures roughly every 8-12 hours over ~3 days, with zero SETTLEMENT_CONFIRMED event."
+          },
+          {
+            "step": 4,
+            "finding": "Checked orders immediately before (#218-220) and after (#222-226) #221: #218-220 are all USD, SYNCED, and settledAt==syncedAt (instant settlement); #222-226 are all stuck in DISCOVERED with attemptCount=0, never even attempted sync."
+          },
+          {
+            "step": 5,
+            "finding": "Reviewed last 30 SYNCED orders (sequence #191-220): all are USD currency and all settle instantly (settledAt==syncedAt), confirming settlement is normally synchronous/immediate for USD and that #221 (EUR) is the anomaly."
+          },
+          {
+            "step": 6,
+            "finding": "Searched for BLOCKED_WAITING events - none found, but cursor behavior (stuck at 220, one behind the oldest unresolved order) combined with 30 untouched DISCOVERED orders confirms sequential/cursor-based processing is blocked by #221's unresolved settlement."
+          }
+        ],
+        "recommendedActions": [
+          "Contact the payments provider to check why no settlement webhook was sent for EUR order ext_ZQBXxvVjt2oN specifically, and whether EUR transactions use a different webhook/callback path or endpoint that may be misconfigured.",
+          "Check the payments-provider integration config for currency-specific routing (e.g. a EUR-region endpoint or merchant account that isn't wired to the webhook receiver).",
+          "Add a manual/out-of-band settlement verification path so an engineer can confirm settlement via the provider's API/dashboard and unblock order #221 without waiting indefinitely for a webhook.",
+          "Decouple the sync cursor from settlement status so that orders after a stuck order can still be synced (process AWAITING_SETTLEMENT asynchronously / out-of-band rather than blocking the main sequential cursor) to prevent one stuck order from backlogging the entire pipeline.",
+          "Add alerting for 'settlement check retried >N times without confirmation' so this type of stuck order is caught sooner (it took ~3 days / 9 attempts before flagging).",
+          "Once root cause is fixed, manually verify and settle order #221, then confirm the cursor advances and the 30 backlogged DISCOVERED orders (#222-251) begin processing."
+        ]
+      }
+    },
+    {
+      "scenario": "currency-jpy",
+      "kind": "currency",
+      "run": 1,
+      "detected": true,
+      "error": null,
+      "correct": true,
+      "confidence": "high",
+      "confidentAndWrong": false,
+      "needsReview": false,
+      "notes": [],
+      "seconds": 46.879,
+      "cost": 0.15653,
+      "modelCalls": 4,
+      "toolCalls": 10,
+      "inputTokens": 56945,
+      "outputTokens": 4264,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "report": {
+        "rootCause": "Order #181 (external ext_QpSOGpwlGJrG) is the first non-USD order in the stream — it is denominated in JPY with amountCents=650000, whereas every single one of the 180 orders before it (and all historical orders) are USD. It synced into the local DB normally at 2026-12-05T11:09:34Z, but then entered AWAITING_SETTLEMENT and has never received a settlement confirmation webhook from the payments provider. The order has been retried on a backoff schedule (9 settlement checks over ~64 hours, roughly every 8-12h) and every check comes back with 'no webhook received from payments provider for this order'. All 180 orders before it settled essentially instantly (settledAt == syncedAt, confirmed via SETTLEMENT_CONFIRMED events fired within seconds of sync) — order #181 is the only one that deviates from this pattern, and it is also the only JPY order, strongly suggesting the payments provider integration either doesn't support JPY settlement webhooks or there's a currency-mapping bug preventing the webhook from being matched back to this order. Because the sync-worker's cursor only advances past an order once it is fully settled (strictly sequential processing), order #181 being permanently stuck in AWAITING_SETTLEMENT has frozen the 'order-sync' cursor at sequence #180. Orders #182-193 have been discovered from the sourcing API (so the scanner/ingestion side is fine) but have attemptCount=0 and have never even been picked up for a sync attempt — they are purely downstream collateral of the stuck cursor, not independently failing.</rootCause>\n<confidence>high</confidence>\n<affectedOrderIds\">[181,182,183,184,185,186,187,188,189,190,191,192,193]</affectedOrderIds>\n<evidenceTrail>[{\"step\":1,\"finding\":\"Pipeline stats show cursor stalled at seq #180; 13 orders backlogged starting at #181; dailySyncedCounts drop to 0 starting 2026-12-06, matching when #181 got stuck.\"},{\"step\":2,\"finding\":\"Order #181 is in AWAITING_SETTLEMENT with attemptCount=9 and lastError 'no webhook received from payments provider for this order'.\"},{\"step\":3,\"finding\":\"Order #181 sync history shows successful DISCOVERED->SYNC_ATTEMPT->SYNC_SUCCESS, then repeated SETTLEMENT_CHECK events every ~8-12h all failing to confirm, from 2026-12-05 through 2026-12-08.\"},{\"step\":4,\"finding\":\"Orders #182-193 are all in DISCOVERED status with attemptCount=0 and no sync attempts recorded at all, indicating the pipeline processes orders strictly in sequence and won't advance past an unsettled order.\"},{\"step\":5,\"finding\":\"Compared #181 against baseline: orders #1-180 (sampled broadly, including #171-180 immediately preceding) are all USD and show settledAt==syncedAt with a SETTLEMENT_CONFIRMED event firing within seconds of SYNC_SUCCESS -- #181 is the only JPY order and the only one that failed to get a settlement confirmation.\"},{\"step\":6,\"finding\":\"search_sync_events for SETTLEMENT_CONFIRMED across the last 10 orders (#171-180) shows instant confirmation pattern, reinforcing that #181's stuck settlement is anomalous.\"}]</evidenceTrail>\n<recommendedActions>[\"Check the payments provider integration/webhook handler for currency-specific handling bugs -- specifically whether JPY (a zero-decimal currency) is supported or whether amount/currency formatting causes the webhook match to fail silently.\",\"Manually verify with the payments provider dashboard/API whether order ext_QpSOGpwlGJrG actually settled on their end; if so, this is purely a webhook delivery/matching bug and the local settlement can be reconciled manually.\",\"Add a dead-letter/alerting path so an order stuck in AWAITING_SETTLEMENT past N retries pages someone instead of blocking the cursor indefinitely.\",\"Decouple the sync cursor from settlement status -- allow orders #182+ to be discovered/synced independently of #181's settlement so a single stuck order doesn't block the entire backlog.\",\"Once root cause is confirmed, manually force-confirm or cancel order #181's settlement to unblock the cursor, then verify #182-193 drain automatically.\"]</recommendedActions>\n",
+        "confidence": "high",
+        "affectedOrderIds": [
+          181,
+          182,
+          183,
+          184,
+          185,
+          186,
+          187,
+          188,
+          189,
+          190,
+          191,
+          192,
+          193
+        ],
+        "evidenceTrail": [
+          {
+            "step": 1,
+            "finding": "Pipeline stats show cursor stalled at seq #180; 13 orders backlogged starting at #181; dailySyncedCounts drop to 0 starting 2026-12-06."
+          },
+          {
+            "step": 2,
+            "finding": "Order #181 is AWAITING_SETTLEMENT with attemptCount=9, lastError 'no webhook received from payments provider for this order'."
+          },
+          {
+            "step": 3,
+            "finding": "Order #181 history: discovered/synced successfully on 2026-12-05, then repeated failed SETTLEMENT_CHECK events every ~8-12h through 2026-12-08."
+          },
+          {
+            "step": 4,
+            "finding": "Orders #182-193 are all DISCOVERED with attemptCount=0, no sync attempts logged, confirming strictly sequential processing blocked by #181."
+          },
+          {
+            "step": 5,
+            "finding": "Baseline comparison of orders #1-180 shows all USD, with settledAt==syncedAt and instant SETTLEMENT_CONFIRMED events; #181 is the sole JPY order and sole one without confirmation."
+          }
+        ],
+        "recommendedActions": [
+          "Investigate payments provider webhook handling for JPY/zero-decimal currencies -- likely a currency formatting or matching bug preventing webhook delivery/matching for order ext_QpSOGpwlGJrG.",
+          "Manually check with the payments provider whether this order actually settled; reconcile locally if so.",
+          "Add alerting for orders stuck in AWAITING_SETTLEMENT beyond a retry threshold instead of silent indefinite retries.",
+          "Decouple pipeline cursor advancement from per-order settlement confirmation so a single stuck order doesn't block all subsequent orders from even being synced.",
+          "After fixing, manually resolve #181 (confirm or cancel) and verify the backlog (#182-193) drains automatically."
+        ]
+      }
+    },
+    {
+      "scenario": "currency-gbp",
+      "kind": "currency",
+      "run": 1,
+      "detected": true,
+      "error": null,
+      "correct": true,
+      "confidence": "medium",
+      "confidentAndWrong": false,
+      "needsReview": false,
+      "notes": [],
+      "seconds": 37.049,
+      "cost": 0.121856,
+      "modelCalls": 5,
+      "toolCalls": 9,
+      "inputTokens": 44498,
+      "outputTokens": 3286,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "report": {
+        "rootCause": "Order #261 (ext_OogqYUJjwFAH) is a GBP-denominated order whose payments provider never sent a settlement webhook. The sync pipeline processes orders strictly in sequence number order and will not advance its cursor past an order that hasn't reached a terminal state (SETTLED/SYNCED). Order #261 synced into the local DB fine at 2026-12-05T11:10:21Z, but every subsequent SETTLEMENT_CHECK (9 attempts over ~2.5 days, roughly every 8-10h) came back with 'no webhook received from payments provider for this order'. Because the pipeline is sequential, it has been unable to process anything after #261: orders #262-#301 (40 orders) have sat in DISCOVERED status since 2026-12-05/06 with zero sync attempts (attemptCount=0), and the daily synced-order count dropped from ~18-19/day to 0 starting 2026-12-06. All ~15 most-recently-synced orders sampled (#246-#260) are USD and settled instantly (settledAt == syncedAt, attemptCount=1), whereas #261 is the only GBP order in that window and is the only one stuck — strongly suggesting the payments provider's webhook integration is not correctly configured/wired for non-USD (at least GBP) currency orders, causing settlement confirmations to silently never arrive for this order class.",
+        "confidence": "medium",
+        "affectedOrderIds": [
+          261,
+          262,
+          263,
+          264,
+          265,
+          266,
+          267,
+          268,
+          269,
+          270,
+          271,
+          272,
+          273,
+          274,
+          275,
+          276,
+          277,
+          278,
+          279,
+          280,
+          281,
+          282,
+          283,
+          284,
+          285,
+          286,
+          287,
+          288,
+          289,
+          290,
+          291,
+          292,
+          293,
+          294,
+          295,
+          296,
+          297,
+          298,
+          299,
+          300,
+          301
+        ],
+        "evidenceTrail": [
+          {
+            "step": 1,
+            "finding": "get_pipeline_stats shows daily synced count dropped to 0 starting 2026-12-06 and backlog of 40 DISCOVERED orders, with cursor stuck at sequence 260."
+          },
+          {
+            "step": 2,
+            "finding": "get_order/get_order_sync_history for #261 shows it synced successfully at 2026-12-05T11:10:21Z but then had 9 SETTLEMENT_CHECK events over 2.5 days, all failing with 'no webhook received from payments provider', currency=GBP."
+          },
+          {
+            "step": 3,
+            "finding": "get_orders_near_sequence around #261 shows orders #258-260 (all USD) settled instantly (settledAt==syncedAt, attemptCount=1), while orders #262-266 are stuck in DISCOVERED with attemptCount=0, never even attempted, confirming strictly sequential processing is blocked by #261."
+          },
+          {
+            "step": 4,
+            "finding": "list_orders_by_status(SYNCED, desc) sampled 15 most recent synced orders (#246-#260) - every single one is USD and settles immediately, unlike GBP order #261."
+          },
+          {
+            "step": 5,
+            "finding": "Checked an older order (#200, USD) - same instant-settlement pattern, and search_sync_events for SYNC_FAILURE/BLOCKED_WAITING returned none, ruling out a generic sync bug or explicit blocking event - the issue is isolated to settlement confirmation for this specific order."
+          }
+        ],
+        "recommendedActions": [
+          "Manually contact/query the payments provider for the actual settlement status of order ext_OogqYUJjwFAH (GBP, 135.20) to confirm whether payment actually cleared.",
+          "Check payments provider webhook configuration/subscription for non-USD currencies (especially GBP) - likely a misconfigured webhook endpoint or currency-specific routing rule is dropping these notifications.",
+          "Add a manual settlement override/unblock mechanism so a single stuck order cannot halt the entire sequential pipeline for all subsequent orders.",
+          "Once root webhook issue is confirmed, replay/backfill settlement status for order #261, allowing cursor to advance and the 40 backlogged DISCOVERED orders (#262-#301) to process.",
+          "Add alerting on 'daily synced count == 0' sooner than 12.7 hours, since this masked a 2+ day full pipeline stall affecting 40+ orders.",
+          "Audit for other historical non-USD orders to see if this is a recurring/systemic issue with specific currencies rather than a one-off provider glitch."
+        ]
+      }
+    },
+    {
+      "scenario": "amount-high-1",
+      "kind": "amount_high",
+      "run": 1,
+      "detected": true,
+      "error": null,
+      "correct": true,
+      "confidence": "high",
+      "confidentAndWrong": false,
+      "needsReview": false,
+      "notes": [],
+      "seconds": 41.394,
+      "cost": 0.101864,
+      "modelCalls": 4,
+      "toolCalls": 9,
+      "inputTokens": 32662,
+      "outputTokens": 3654,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "report": {
+        "rootCause": "The sync pipeline processes orders strictly in sequence-number order and only advances its cursor past an order once that order reaches a terminal state (SYNCED after settlement confirmation). Order #251 (external id ext_ZluFDYXFPoER, amount $24,500.00 USD) synced into the local DB normally on 2026-12-05 at 11:10 UTC, but has never received a settlement-confirmation webhook from the payments provider — 9 settlement re-checks over ~62 hours all report 'no webhook received'. Every other order in the surrounding window (e.g. #246-#250, and the baseline sample of recently synced orders) settles essentially instantly, with amounts in the $180-$900 range. Order #251's amount is roughly 30-270x larger than any neighboring order, strongly suggesting it tripped a payment-provider-side high-value review/hold (e.g. manual fraud/AML review or a threshold above standard auto-capture limits) that never resolves automatically, so no settlement webhook is ever sent back to Tracewell. Because the pipeline cursor cannot move past an order stuck in AWAITING_SETTLEMENT, orders #252 onward have continued to be *discovered* (discovery is a separate, non-blocked stage — lastDiscoveredAt is as recent as 2026-12-08) but have not been synced/processed at all (all 35 of them sit in DISCOVERED with zero sync attempts), and the daily synced count dropped to 0 starting 2026-12-06, exactly when order #251 started piling up repeated failed settlement checks. The 36-order backlog is therefore a downstream symptom, not an independent fault; the actual fault is order #251's stuck settlement.",
+        "confidence": "high",
+        "affectedOrderIds": [
+          251,
+          252,
+          253,
+          254,
+          255,
+          256,
+          257,
+          258,
+          259,
+          260,
+          261,
+          262,
+          263,
+          264,
+          265,
+          266,
+          267,
+          268,
+          269,
+          270,
+          271,
+          272,
+          273,
+          274,
+          275
+        ],
+        "evidenceTrail": [
+          {
+            "step": 1,
+            "finding": "Pipeline stats show cursor stalled at sequence #250, 36 orders backlogged in DISCOVERED status, and dailySyncedCounts dropped to 0 starting 2026-12-06."
+          },
+          {
+            "step": 2,
+            "finding": "Order #251 is the oldest stuck order, status AWAITING_SETTLEMENT, attemptCount=9, lastError 'no webhook received from payments provider', stuck since discovery on 2026-12-05."
+          },
+          {
+            "step": 3,
+            "finding": "Order #251's full event history shows SYNC_SUCCESS at 11:10 UTC followed by 7 repeated SETTLEMENT_CHECK events over ~62 hours, none resulting in SETTLEMENT_CONFIRMED."
+          },
+          {
+            "step": 4,
+            "finding": "Compared order #251 (amountCents=2,450,000 / $24,500) against neighboring orders #246-250 and recent SYNCED baseline (amounts ranging $180-$886) — #251 is a massive outlier in order value."
+          },
+          {
+            "step": 5,
+            "finding": "Confirmed baseline orders all receive SETTLEMENT_CONFIRMED and settledAt==syncedAt (instant), unlike #251 which has settledAt=null despite many checks."
+          },
+          {
+            "step": 6,
+            "finding": "Orders #252+ are all in DISCOVERED status with attemptCount=0 and no sync attempts recorded, while new orders continue to be discovered through 2026-12-08 — confirming the sync stage (not discovery) is blocked strictly behind sequential processing of #251."
+          },
+          {
+            "step": 7,
+            "finding": "No BLOCKED_WAITING events exist yet, and recentFailureCount=0 (settlement re-checks are not classified as failures), indicating this is a silent stall rather than an alarmed failure — explaining why it required the anomaly scanner to catch it."
+          }
+        ],
+        "recommendedActions": [
+          "Manually investigate order #251 with the payments provider directly (out-of-band) to determine why no settlement webhook was sent for this specific high-value transaction — likely stuck in manual review/fraud hold.",
+          "Add a settlement-amount-based alert/timeout: if an order has been AWAITING_SETTLEMENT beyond N hours, page a human instead of silently retrying indefinitely.",
+          "Decouple the sync cursor from strict per-order settlement completion — allow the pipeline to continue syncing/processing subsequent orders (#252+) even while an earlier order awaits settlement, tracking settlement completion independently so one stuck high-value order can't block the entire backlog.",
+          "Consider adding a configurable max-order-value threshold that routes large orders to a separate manual-review queue rather than the standard auto-settlement polling loop.",
+          "Once root cause with the provider is confirmed/resolved, manually settle or cancel order #251 to unblock the cursor, then verify the 35 backlogged DISCOVERED orders drain normally."
+        ]
+      }
+    },
+    {
+      "scenario": "amount-high-2",
+      "kind": "amount_high",
+      "run": 1,
+      "detected": true,
+      "error": null,
+      "correct": true,
+      "confidence": "medium",
+      "confidentAndWrong": false,
+      "needsReview": false,
+      "notes": [],
+      "seconds": 43.171,
+      "cost": 0.096382,
+      "modelCalls": 4,
+      "toolCalls": 7,
+      "inputTokens": 28196,
+      "outputTokens": 3999,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "report": {
+        "rootCause": "Order #201 (ext_iB5QIXbMLalo, $61,200.00) has been sitting in AWAITING_SETTLEMENT since 2026-12-05T11:11Z. It synced into the local DB normally (SYNC_SUCCESS at 11:11:40), but every subsequent SETTLEMENT_CHECK (9 checks over ~2.7 days, roughly every 8-12h) has come back with 'no webhook received from payments provider for this order'. By contrast, every neighboring order (196-200, and the broader SYNCED population) settles within seconds of syncing (settledAt == syncedAt, attemptCount 1) and has order values in the tens to low-hundreds of dollars. Order 201's amount ($61,200) is roughly 2 orders of magnitude larger than the typical order in this window (~$100-700), strongly suggesting it tripped a manual-review/fraud-hold or a different settlement path at the payments provider that doesn't fire the normal webhook — the provider simply never confirmed settlement for this transaction.\n\nBecause the order-sync pipeline uses a single sequential cursor ('order-sync', currently parked at sequenceNumber 200) that only advances once an order fully completes (reaches a terminal SYNCED/settled state), order 201 being stuck in AWAITING_SETTLEMENT is blocking the cursor from moving past it. This has stalled syncing for every order discovered after it: orders 202-221 (20 orders) are all stuck in DISCOVERED with zero sync attempts, and dailySyncedCounts confirms throughput dropped to 0 on Dec 6, 7, and 8 even though new orders are still being discovered (lastDiscoveredAt is recent). So the growing 20-order backlog is a downstream symptom, not a separate issue; order 201 is the actual root cause/blocker.",
+        "confidence": "medium",
+        "affectedOrderIds": [
+          201,
+          202,
+          203,
+          204,
+          205,
+          206,
+          207,
+          208,
+          209,
+          210,
+          211,
+          212,
+          213,
+          214,
+          215,
+          216,
+          217,
+          218,
+          219,
+          220,
+          221
+        ],
+        "evidenceTrail": [
+          {
+            "step": 1,
+            "finding": "get_pipeline_stats shows cursor stuck at sequenceNumber 200, 20 orders stuck in DISCOVERED, and dailySyncedCounts dropped to 0 for Dec 6/7/8 despite new discoveries continuing."
+          },
+          {
+            "step": 2,
+            "finding": "get_order(201) shows status AWAITING_SETTLEMENT, attemptCount 9, lastError 'no webhook received from payments provider', amount $61,200."
+          },
+          {
+            "step": 3,
+            "finding": "get_order_sync_history(201) shows clean DISCOVERED->SYNC_ATTEMPT->SYNC_SUCCESS at 11:06-11:11 on Dec 5, followed by 7 repeated SETTLEMENT_CHECK failures spaced ~8-12h apart through Dec 8, none confirming settlement."
+          },
+          {
+            "step": 4,
+            "finding": "get_orders_near_sequence(201) and list_orders_by_status(SYNCED) show neighboring/baseline orders (196-200) settle instantly (settledAt==syncedAt, attemptCount 1) with amounts in the $100-700 range, vs order 201's $61,200 - a two-order-of-magnitude outlier."
+          },
+          {
+            "step": 5,
+            "finding": "get_pipeline_cursor confirms a single sequential 'order-sync' cursor frozen at 200, consistent with the pipeline being unable to advance past the unsettled order 201, which matches the halted sync throughput and the 20-order DISCOVERED backlog (202-221)."
+          }
+        ],
+        "recommendedActions": [
+          "Check the payments provider dashboard/logs directly for order ext_iB5QIXbMLalo to see if it was flagged for manual review, fraud hold, or a large-transaction approval workflow that doesn't emit the standard settlement webhook.",
+          "Manually confirm or reverse the payment for order 201 and update its status so the pipeline can proceed, rather than waiting indefinitely on webhook retries.",
+          "Add a configurable high-value transaction alert/threshold so orders above a certain amount are flagged for expedited manual settlement review instead of silently retrying the same automated check.",
+          "Decouple the sync cursor from settlement completion (or add a bypass) so a single stuck AWAITING_SETTLEMENT order cannot block syncing of all subsequent orders - process settlement asynchronously/per-order rather than gating the whole pipeline on sequence order.",
+          "Add alerting on cursor staleness (no cursor advancement + growing DISCOVERED backlog) so this class of full-pipeline stall is caught sooner than 6.7h."
+        ]
+      }
+    },
+    {
+      "scenario": "amount-zero-1",
+      "kind": "amount_zero",
+      "run": 1,
+      "detected": true,
+      "error": null,
+      "correct": true,
+      "confidence": "high",
+      "confidentAndWrong": false,
+      "needsReview": false,
+      "notes": [],
+      "seconds": 37.414,
+      "cost": 0.085924,
+      "modelCalls": 4,
+      "toolCalls": 9,
+      "inputTokens": 26302,
+      "outputTokens": 3332,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "report": {
+        "rootCause": "Order #241 (externalId ext_CZFrEyreA7sX, sequence 241) has amountCents = 0, unlike every other order in the system (all neighboring orders are in the $250–$800 range). It synced successfully at 2026-12-05T11:12Z, but has been stuck in AWAITING_SETTLEMENT ever since because the payments provider never sends a settlement confirmation/webhook for a $0 order — there is no actual payment transaction to settle. The sync worker has retried the settlement check 9 times over ~63 hours (roughly every 8-10 hours) and each time gotten 'no webhook received from payments provider for this order'. Because the order-sync pipeline processes orders strictly in sequence and advances its cursor only after the current order fully settles, order #241 being permanently unable to settle has frozen the cursor at sequence 240. All 25 subsequent orders (#242-#265, sequences 242-265) are consequently stuck in DISCOVERED status — they haven't even been attempted yet — purely because they are queued behind the stuck order, not because of any problem of their own. This is confirmed by: (1) all normal orders show SETTLEMENT_CONFIRMED firing within seconds of SYNC_SUCCESS, which never happened for #241; (2) order #241 is the only order with a zero amount seen so far; (3) daily synced counts drop to 0 starting 2026-12-06, exactly when the backlog behind #241 would have begun piling up; (4) no BLOCKED_WAITING events exist yet for the queued orders, consistent with them not having been reached/attempted at all — they are simply waiting on the cursor.",
+        "confidence": "high",
+        "affectedOrderIds": [
+          241,
+          242,
+          243,
+          244,
+          245,
+          246,
+          247,
+          248,
+          249,
+          250,
+          251,
+          252,
+          253,
+          254,
+          255,
+          256,
+          257,
+          258,
+          259,
+          260,
+          261,
+          262,
+          263,
+          264,
+          265
+        ],
+        "evidenceTrail": [
+          {
+            "step": 1,
+            "finding": "Pipeline stats show cursor stalled at seq 240, 26 orders backlogged, 25 of them never even synced (status DISCOVERED), oldest stuck order is #241 in AWAITING_SETTLEMENT since 2026-12-05."
+          },
+          {
+            "step": 2,
+            "finding": "Order #241 detail shows amountCents = 0 and lastError: 'Settlement not confirmed after repeated checks: no webhook received from payments provider', with attemptCount 9."
+          },
+          {
+            "step": 3,
+            "finding": "Order #241 sync history shows SYNC_SUCCESS at 11:12Z on 12-05, followed by 7 SETTLEMENT_CHECK retries every ~8-10h, all failing to confirm, with no SETTLEMENT_CONFIRMED event ever recorded."
+          },
+          {
+            "step": 4,
+            "finding": "Compared to baseline: recent SYNCED orders (#236-#240) all have amountCents in the tens of thousands (real dollar amounts) and settledAt timestamp equal to syncedAt, with a SETTLEMENT_CONFIRMED event fired within the same minute."
+          },
+          {
+            "step": 5,
+            "finding": "Order #242 (next in sequence) is a completely normal-looking order (amountCents 56365) but sits in DISCOVERED with attemptCount 0, i.e. it hasn't even been tried, confirming the pipeline blocks strictly sequentially behind #241 rather than #242 itself being broken."
+          },
+          {
+            "step": 6,
+            "finding": "dailySyncedCounts show sync volume dropping to 0 on 2026-12-06 and staying there, matching when the backlog started accumulating behind the stuck order."
+          }
+        ],
+        "recommendedActions": [
+          "Manually investigate order #241 with the payments provider / order source to determine why it has amountCents=0 — likely a free/fully-discounted or test order that should bypass settlement entirely.",
+          "Add a pipeline rule to auto-skip or auto-confirm settlement for zero-amount orders (nothing to collect, so no provider webhook will ever arrive) so they don't block the sequential cursor.",
+          "Decouple the cursor advancement from strict per-order settlement completion — allow sync to continue processing/discovering subsequent orders even if one order is awaiting settlement, with settlement tracked independently.",
+          "Add alerting on orders with 3+ failed settlement checks or amountCents=0 so this class of issue is caught before it causes a 70+ hour backlog.",
+          "Once root cause is confirmed with the payments team, manually mark #241 as settled (or cancelled) to unblock the cursor and let #242-#265 process."
+        ]
+      }
+    },
+    {
+      "scenario": "amount-zero-2",
+      "kind": "amount_zero",
+      "run": 1,
+      "detected": true,
+      "error": null,
+      "correct": true,
+      "confidence": "high",
+      "confidentAndWrong": false,
+      "needsReview": false,
+      "notes": [],
+      "seconds": 34.103,
+      "cost": 0.07187,
+      "modelCalls": 3,
+      "toolCalls": 6,
+      "inputTokens": 20375,
+      "outputTokens": 3112,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "report": {
+        "rootCause": "Order #191 (ext_dnTyb7QObhpo) is a $0.00 order (amountCents: 0, the only such order in the dataset — every neighboring/healthy order has a non-zero amountCents in the tens of thousands of cents). It synced into the local DB normally at 2026-12-05T11:13:01.930Z, but has never received settlement confirmation: 9 subsequent SETTLEMENT_CHECK events (roughly every 8-11 hours) all report 'provider has not confirmed', with lastError 'no webhook received from payments provider for this order'. This strongly suggests the payments provider never emits a settlement webhook for zero-value orders (there is no actual payment/charge to settle), so the pipeline's settlement-check loop can never succeed and the order is stuck permanently in AWAITING_SETTLEMENT, unlike every normal order which settles within seconds of sync (settledAt == syncedAt for orders #186-190). Because the sync worker's cursor (get_pipeline_cursor) advances sequentially and is currently pinned at sequence #190 — one before the stuck order — none of the 15 orders discovered after #191 (sequence #192-#206, discovered between 2026-12-05 and 2026-12-08) have been synced at all (dailySyncedCounts show 0 synced on Dec 6/7/8). This is a downstream symptom, not a separate root cause: the backlog is accumulating purely because order #191 cannot resolve and is blocking forward progress of the pipeline.",
+        "confidence": "high",
+        "affectedOrderIds": [
+          191,
+          192,
+          193,
+          194,
+          195,
+          196,
+          197,
+          198,
+          199,
+          200,
+          201,
+          202,
+          203,
+          204,
+          205,
+          206
+        ],
+        "evidenceTrail": [
+          {
+            "step": 1,
+            "finding": "Pipeline stats show cursor stuck at sequence 190, one order (#191) in AWAITING_SETTLEMENT, and 15 DISCOVERED orders backed up behind it; sync counts dropped to 0 on Dec 6/7/8."
+          },
+          {
+            "step": 2,
+            "finding": "Order #191 details: amountCents=0, synced fine, but 9 settlement re-checks since Dec 5 all failed with 'no webhook received from payments provider', attemptCount=10."
+          },
+          {
+            "step": 3,
+            "finding": "Full sync history for #191 shows a clean DISCOVERED->SYNC_ATTEMPT->SYNC_SUCCESS sequence followed by repeating SETTLEMENT_CHECK failures roughly every 8-11 hours, with no SETTLEMENT_CONFIRMED ever logged."
+          },
+          {
+            "step": 4,
+            "finding": "Compared #191 to neighboring orders #186-190 and #192-206: all other orders have substantial non-zero amountCents (tens of thousands of cents) and settle essentially instantly (settledAt == syncedAt); #191 is the only $0 order and the only one that never settles."
+          },
+          {
+            "step": 5,
+            "finding": "Confirmed the 15 orders after #191 are all in DISCOVERED status with null syncedAt/settledAt and zero attempts, consistent with the sequential cursor being blocked by #191 rather than independent failures of their own."
+          }
+        ],
+        "recommendedActions": [
+          "Add special-case handling for zero-amount ($0) orders: either auto-mark them as settled at sync time (since no payment capture is expected) or skip the settlement-check step entirely for amountCents==0 orders.",
+          "Decouple the sync cursor from settlement status so that a single order stuck in AWAITING_SETTLEMENT does not block discovery/sync of later orders (e.g. process settlement checks asynchronously per-order rather than gating the sequential cursor on settlement completion).",
+          "Add a cap/timeout on settlement retries (e.g. alert or escalate to manual review after N failed checks) rather than retrying indefinitely.",
+          "Investigate with the payments provider why $0 orders never receive a settlement webhook, to confirm this is expected behavior and not a provider-side bug.",
+          "Manually resolve order #191 (mark settled or cancelled) to unblock the cursor and allow the 15 backlogged orders (#192-#206) to sync."
+        ]
+      }
+    },
+    {
+      "scenario": "email-no-domain",
+      "kind": "email",
+      "run": 1,
+      "detected": true,
+      "error": null,
+      "correct": true,
+      "confidence": "high",
+      "confidentAndWrong": false,
+      "needsReview": false,
+      "notes": [],
+      "seconds": 25.878,
+      "cost": 0.060782,
+      "modelCalls": 3,
+      "toolCalls": 6,
+      "inputTokens": 18621,
+      "outputTokens": 2354,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "report": {
+        "rootCause": "Order #231 (external id ext_Yu9CUScj7bpB) has a malformed customer email address — \\\"maria.lopez@\\\" — truncated with no domain part. Every sync attempt against the local import stage fails validation on this field (\\\"Local import rejected the order: validation failed\\\", stage=local_import). The worker has retried this exact order 17 times over ~48 hours (roughly every 3 hours, with backoff) and failed identically every time with no change in the data, indicating the bad email was captured at discovery time from the sourcing API and never gets corrected or routed to a dead-letter/manual-review path.\\n\\nBecause the order-sync pipeline is a single sequential cursor (\\\"order-sync\\\", currently stuck at sequence #230) that must fully process each order before advancing, order #231 being perpetually stuck in SYNCING blocks the cursor from moving forward. All 31 subsequent orders (#232–#255, now up to #262+ as more are discovered) sit in DISCOVERED status and are never even attempted, purely because they are queued behind #231. This is why dailySyncedCounts shows syncing effectively flatlining on 2026-12-07 and 2026-12-08 even though new orders kept arriving normally.\\n\\nIn short: a single bad-data record (invalid email, missing domain) is causing an infinite, non-escalating retry loop that halts the entire sequential pipeline, producing a growing backlog rather than just failing/skipping the one bad order.",
+        "confidence": "high",
+        "affectedOrderIds": [
+          231,
+          232,
+          233,
+          234,
+          235,
+          236,
+          237,
+          238,
+          239,
+          240,
+          241,
+          242,
+          243,
+          244,
+          245,
+          246,
+          247,
+          248,
+          249,
+          250,
+          251,
+          252,
+          253,
+          254,
+          255
+        ],
+        "evidenceTrail": [
+          {
+            "step": 1,
+            "finding": "Pipeline stats show cursor stalled at seq #230, 31 orders backlogged in DISCOVERED, 1 order (#231) stuck in SYNCING, recentFailureCount=0 (failures aren't being counted as 'recent' despite ongoing retries), and dailySyncedCounts drop to 0 on 12-07 and 12-08."
+          },
+          {
+            "step": 2,
+            "finding": "get_order on #231 shows status SYNCING, attemptCount=17, lastError='Local import rejected the order: validation failed', and customerEmail='maria.lopez@' — a truncated/invalid email missing a domain."
+          },
+          {
+            "step": 3,
+            "finding": "Compared to healthy neighboring order #230 (SYNCED, attemptCount=1, valid email bobby.mcdermott@yahoo.com, synced/settled within minutes of discovery) — confirms #231 is the anomaly, not a general pipeline problem."
+          },
+          {
+            "step": 4,
+            "finding": "Full sync history for #231 shows 17 identical SYNC_ATTEMPT -> SYNC_FAILURE (validation failed, stage=local_import) -> RETRY_SCHEDULED cycles every ~3 hours since discovery on 2026-12-06T10:48, with zero variation in error, i.e. a permanently unresolvable data defect, not a transient issue."
+          },
+          {
+            "step": 5,
+            "finding": "get_orders_near_sequence shows #232-#236 (and by extension through #255) are all in DISCOVERED status with attemptCount=0 and lastAttemptAt=null — they have never even been tried, confirming they are blocked waiting on the cursor rather than independently failing."
+          }
+        ],
+        "recommendedActions": [
+          "Manually fix or backfill a valid email address for order #231 (query the sourcing API directly for the raw/original record) and force a re-sync attempt.",
+          "If the sourcing API itself returned the truncated email, add upstream validation/sanitization at ingestion so malformed records are flagged at DISCOVERED time rather than passed through to import.",
+          "Add a dead-letter / skip-and-flag mechanism so a single permanently-failing order cannot block the sequential cursor indefinitely — e.g. after N retries, move the order to FAILED and let the cursor advance past it while alerting a human.",
+          "Add alerting on 'same order failing identically for >X hours' separate from generic recentFailureCount, since this incident had recentFailureCount=0 despite 17 failures on one order.",
+          "Once #231 is resolved, verify the cursor advances and the 31 backlogged DISCOVERED orders (#232-#255 and any discovered since) begin processing; re-check for any other latent data-quality issues in that batch."
+        ]
+      }
+    },
+    {
+      "scenario": "email-empty",
+      "kind": "email",
+      "run": 1,
+      "detected": true,
+      "error": null,
+      "correct": true,
+      "confidence": "high",
+      "confidentAndWrong": false,
+      "needsReview": false,
+      "notes": [],
+      "seconds": 29.179,
+      "cost": 0.072264,
+      "modelCalls": 3,
+      "toolCalls": 5,
+      "inputTokens": 23917,
+      "outputTokens": 2443,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "report": {
+        "rootCause": "Order #201 (ext_OIQD7jKnn5Fq) was discovered with a blank customerEmail field (\\\"\\\"), which fails local-import validation on the downstream system (\\\"Local import rejected the order: validation failed\\\"). All neighboring orders (199, 200, 202-206, etc.) have well-formed email addresses, so this is an isolated bad-data record, not a systemic validator problem. The sync worker has retried this order every ~3 hours since 2026-12-06T10:49 (17 attempts, each failing identically at the local_import stage) with no change in outcome, since the underlying data defect is never corrected between retries. Because the pipeline is a sequential, cursor-based worker (lastProcessedSequenceNumber=200) that must fully sync order N before advancing to N+1, order #201's permanent failure is head-of-line-blocking the entire pipeline: all 18 subsequent orders (sequence 202-219) are stuck in DISCOVERED and have not been attempted at all. This exactly matches the daily synced-order count dropping from ~14-15/day to 0 starting 2026-12-07, the day after order 201 began failing. The SYNCING/stuck-order alert on #201 is the proximate cause; the growing DISCOVERED backlog of 18 orders is a downstream symptom of the same issue.",
+        "confidence": "high",
+        "affectedOrderIds": [
+          201,
+          202,
+          203,
+          204,
+          205,
+          206,
+          207,
+          208,
+          209,
+          210,
+          211,
+          212,
+          213,
+          214,
+          215,
+          216,
+          217,
+          218,
+          219
+        ],
+        "evidenceTrail": [
+          {
+            "step": 1,
+            "finding": "Pipeline stats show cursor stuck at sequence 200, 1 order SYNCING (201), 18 orders DISCOVERED (202-219) never attempted, and dailySyncedCounts dropped to 0 on 2026-12-07 and 2026-12-08."
+          },
+          {
+            "step": 2,
+            "finding": "Order 201 detail shows customerEmail is an empty string, lastError 'Local import rejected the order: validation failed', attemptCount=17, stuck since first discovery on 2026-12-06T10:49."
+          },
+          {
+            "step": 3,
+            "finding": "Full sync history for order 201 shows 17 identical SYNC_ATTEMPT -> SYNC_FAILURE (local_import validation) -> RETRY_SCHEDULED cycles at ~3h intervals, with zero variation in the failure mode -- confirms a persistent data defect, not a transient glitch."
+          },
+          {
+            "step": 4,
+            "finding": "Compared order 201 against immediate neighbors (199, 200, 202-206): all other orders have valid, non-empty customerEmail addresses and either synced successfully in 1 attempt (199, 200) or are simply waiting in DISCOVERED (202+), confirming email blankness is the anomaly unique to 201."
+          },
+          {
+            "step": 5,
+            "finding": "Backlog composition (202-219, all DISCOVERED, zero attempts) confirms these orders are blocked purely because the worker processes sequence numbers in order and cannot pass the unresolved order 201 -- a downstream symptom, not independent failures."
+          }
+        ],
+        "recommendedActions": [
+          "Manually correct or backfill order 201's customerEmail (pull from sourcing API by external id ext_OIQD7jKnn5Fq) so the local import validation can pass, or add an admin override to force-sync it with a placeholder/flagged email.",
+          "Add validation at discovery time to reject/flag orders with missing required fields (e.g., email) before they enter the SYNCING retry loop, surfacing them as a data-quality alert instead of silently retrying forever.",
+          "Change the sync worker to not be strictly head-of-line blocking: allow independent orders behind a permanently-failing one to be processed (e.g., skip-and-continue with the failed order parked in a dead-letter/FAILED state after N attempts), so a single bad record can't stall the entire backlog.",
+          "Add an attempt-count or age-based cap that moves orders failing validation repeatedly (e.g., >5 attempts with same error) into a FAILED/needs-review state rather than retrying indefinitely.",
+          "Once 201 is fixed or moved aside, verify the cursor advances and the 18 backlogged DISCOVERED orders (202-219) drain normally."
+        ]
+      }
+    },
+    {
+      "scenario": "email-placeholder",
+      "kind": "email",
+      "run": 1,
+      "detected": true,
+      "error": null,
+      "correct": true,
+      "confidence": "high",
+      "confidentAndWrong": false,
+      "needsReview": false,
+      "notes": [],
+      "seconds": 33.723,
+      "cost": 0.10444,
+      "modelCalls": 4,
+      "toolCalls": 9,
+      "inputTokens": 37935,
+      "outputTokens": 2857,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "report": {
+        "rootCause": "Order #271 has a malformed/placeholder customerEmail value of \"n/a\" (instead of a real email address) as sourced from the third-party sourcing API. Every sync attempt against order #271 fails local import validation with \"Local import rejected the order: validation failed\" (stage: local_import), almost certainly because the email field fails a format/required-field check. The sync worker has retried this order 17 times over ~48 hours (roughly every 3 hours, consistent with an exponential/fixed backoff schedule that has plateaued) and failed every time, so order #271 has never advanced out of SYNCING.\n\nBecause the order-sync pipeline processes orders strictly in sequence-number order and advances its cursor only after an order fully completes, the persistent failure of #271 prevents the cursor from moving past sequence 270. This head-of-line blocking has stalled all 45 subsequent orders (#272–#316), which are all healthy, well-formed records (valid emails, normal amounts/currency) sitting untouched in DISCOVERED status with 0 sync attempts — they are purely downstream victims, not independently broken. Daily synced-order counts confirm this: throughput dropped from a steady ~19-20/day to 8 on 12/6 (when #271 started failing) and to 0 on 12/7 and 12/8, exactly matching when the cursor froze at 270.\n\nRoot cause: a single bad/incomplete order record (#271, missing real customer email data) combined with a sequential, non-skipping sync pipeline design that has no dead-letter queue or skip-ahead mechanism for perpetually-failing records, causing an unbounded backlog to accumulate behind it.",
+        "confidence": "high",
+        "affectedOrderIds": [
+          271,
+          272,
+          273,
+          274,
+          275,
+          276,
+          277,
+          278,
+          279,
+          280,
+          281,
+          282,
+          283,
+          284,
+          285,
+          286,
+          287,
+          288,
+          289,
+          290,
+          291,
+          292,
+          293,
+          294,
+          295,
+          296,
+          297,
+          298,
+          299,
+          300,
+          301,
+          302,
+          303,
+          304,
+          305,
+          306,
+          307,
+          308,
+          309,
+          310,
+          311,
+          312,
+          313,
+          314,
+          315,
+          316
+        ],
+        "evidenceTrail": [
+          {
+            "step": 1,
+            "finding": "Pipeline stats show cursor stalled at sequence 270, 46 orders backlogged in DISCOVERED/SYNCING with 0 recent failures reported in the rolling window, and daily synced counts collapsed from ~19-20/day to 0 starting 12/7."
+          },
+          {
+            "step": 2,
+            "finding": "Order #271 (sequence 271) is stuck in SYNCING with attemptCount=17, lastError='Local import rejected the order: validation failed', and customerEmail field literally set to 'n/a' instead of a real address."
+          },
+          {
+            "step": 3,
+            "finding": "Full sync history for #271 shows 17 identical SYNC_ATTEMPT -> SYNC_FAILURE -> RETRY_SCHEDULED cycles from 2026-12-06T10:51 through 2026-12-08T07:52, each failing at the same local_import validation stage, roughly every 3 hours."
+          },
+          {
+            "step": 4,
+            "finding": "Compared #271 against baseline healthy orders (#266-#270, all SYNCED): all have well-formed real email addresses, attemptCount=1, and synced within minutes of discovery — confirming #271's 'n/a' email is anomalous."
+          },
+          {
+            "step": 5,
+            "finding": "Inspected orders #272-#281 and #295 (backlog): all have valid customer emails and normal amounts, but attemptCount=0 and status=DISCOVERED, meaning the worker never even tried them — consistent with strict sequential processing blocked on #271."
+          },
+          {
+            "step": 6,
+            "finding": "Concluded the backlog is a downstream symptom of head-of-line blocking caused by one malformed order (#271) in a sequentially-processing pipeline with no skip/dead-letter mechanism."
+          }
+        ],
+        "recommendedActions": [
+          "Manually inspect and correct order #271's source record in the sourcing API (or patch customerEmail locally) so it passes local_import validation, then force a resync.",
+          "If the record cannot be fixed, add it to a dead-letter / quarantine queue and allow the cursor to advance past it so #272-#316 can sync immediately.",
+          "Add a validation check at discovery time (not just at import) to catch placeholder/invalid values like 'n/a' before they enter the sync queue, with alerting.",
+          "Change the sync worker to process orders with bounded per-order blocking (e.g. skip-and-continue after N failures, or parallelize non-dependent orders) so a single bad record cannot stall the entire pipeline.",
+          "Add alerting on cursor staleness (e.g. cursor not advancing for >1 hour) rather than relying solely on backlog-size detection, to catch this class of incident sooner.",
+          "Audit the sourcing API integration for how/why a placeholder 'n/a' email value can be emitted for a legitimate order."
+        ]
+      }
+    },
+    {
+      "scenario": "extid-format-1",
+      "kind": "external_id",
+      "run": 1,
+      "detected": true,
+      "error": null,
+      "correct": true,
+      "confidence": "high",
+      "confidentAndWrong": false,
+      "needsReview": false,
+      "notes": [],
+      "seconds": 38.168,
+      "cost": 0.11087,
+      "modelCalls": 4,
+      "toolCalls": 7,
+      "inputTokens": 40295,
+      "outputTokens": 3028,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "report": {
+        "rootCause": "Order #211 (external id \"EXT-2026-00417\") has a malformed/out-of-pattern externalId: every other order in the system (sampled across sequence 201-216 and all recently-synced orders) uses the sourcing API's standard format `ext_<12-char alphanumeric>`, while #211 uses `EXT-2026-00417` — uppercase, dash-delimited, with an embedded year and a sequential-looking suffix. This looks like it came from a different upstream source/feed or a malformed backfill record rather than the normal sourcing API. The local import step validates incoming orders (likely including an externalId format/pattern check) and rejects #211 every time with 'Local import rejected the order: validation failed' at the local_import stage. The sync worker has retried 17 times over ~3 days (every ~3h with backoff) with the identical failure each time — this is a deterministic validation rejection, not a transient error, so retries can never succeed without a code/data fix. Because the pipeline's cursor (`order-sync`) advances strictly in sequence order and only moves past an order once it fully succeeds, order #211 being permanently stuck in SYNCING has frozen the cursor at seq 210. This has completely halted downstream processing: 22 orders (seq 212 onward, and growing) are piled up in DISCOVERED status, and dailySyncedCounts shows the pipeline went from a steady 15 synced/day down to 0 on Dec 7 and Dec 8. Order #211 is the root cause; the 22-order backlog is the downstream symptom.",
+        "confidence": "high",
+        "affectedOrderIds": [
+          211,
+          212,
+          213,
+          214,
+          215,
+          216
+        ],
+        "evidenceTrail": [
+          {
+            "step": 1,
+            "finding": "get_order/get_order_sync_history on #211: status SYNCING, 17 identical SYNC_ATTEMPT->SYNC_FAILURE('local_import validation failed')->RETRY_SCHEDULED cycles every ~3h since 2026-12-06T10:52, no variation in error."
+          },
+          {
+            "step": 2,
+            "finding": "get_pipeline_stats: cursor frozen at sequenceNumber 210 (one behind #211), backlogCount=23, dailySyncedCounts drop from steady 15/day to 0 on Dec 7 and Dec 8 — pipeline fully halted at #211."
+          },
+          {
+            "step": 3,
+            "finding": "get_pipeline_cursor confirms lastProcessedSequenceNumber=210, matching the stats; sequential cursor model means #211 blocks all later orders from advancing."
+          },
+          {
+            "step": 4,
+            "finding": "get_orders_near_sequence(211) and list_orders_by_status(SYNCED) show all neighboring/healthy orders (seq 201-210, 209, 208...) use externalId format `ext_<12 alnum chars>`; #211 alone uses `EXT-2026-00417` (uppercase, dash-delimited, year-embedded) — a structurally different external id."
+          },
+          {
+            "step": 5,
+            "finding": "Orders 212-216 are stuck in DISCOVERED (never even attempted) purely because the cursor cannot pass the permanently-failing #211, confirming they are downstream symptoms, not independent failures."
+          }
+        ],
+        "recommendedActions": [
+          "Inspect the local_import validator to confirm it enforces an externalId pattern (e.g. expects 'ext_' prefix) and determine why #211 was discovered with a non-conforming id — check if it originated from a different upstream feed, a manual/test insertion, or a migration script.",
+          "Decide the correct remediation for #211: either (a) fix/normalize its externalId to the expected format and allow it to sync, or (b) if it's genuinely invalid/test data, mark it CANCELLED/excluded so it doesn't block the cursor.",
+          "Make the sync worker resilient to a single poisoned order: skip/park permanently-failing orders (e.g. after N attempts move to FAILED) instead of blocking the shared cursor so later valid orders aren't starved.",
+          "Add an upstream guard/alert that flags newly discovered orders whose externalId doesn't match the expected sourcing-API pattern, so malformed records are caught at discovery time rather than after hours of failed retries.",
+          "Once #211 is resolved, verify the cursor advances and confirm the 22+ backlogged DISCOVERED orders (212 onward) drain and sync successfully."
+        ]
+      }
+    },
+    {
+      "scenario": "extid-format-2",
+      "kind": "external_id",
+      "run": 1,
+      "detected": true,
+      "error": "400 {\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.\"},\"request_id\":\"req_011Chp8X3aRE5QWbjE9cYFbE\"}",
+      "correct": false,
+      "confidence": null,
+      "confidentAndWrong": false,
+      "needsReview": false,
+      "notes": [
+        "400 {\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.\"},\"request_id\":\"req_011Chp8X3aRE5QWbjE9cYFbE\"}"
+      ],
+      "seconds": 8.739,
+      "cost": 0.029062,
+      "modelCalls": 2,
+      "toolCalls": 7,
+      "inputTokens": 11951,
+      "outputTokens": 516,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "report": null
+    },
+    {
+      "scenario": "rate-limit-1",
+      "kind": "rate_limit",
+      "run": 1,
+      "detected": true,
+      "error": "400 {\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.\"},\"request_id\":\"req_011Chp8XBNyG4QbBxjH7vr84\"}",
+      "correct": false,
+      "confidence": null,
+      "confidentAndWrong": false,
+      "needsReview": false,
+      "notes": [
+        "400 {\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.\"},\"request_id\":\"req_011Chp8XBNyG4QbBxjH7vr84\"}"
+      ],
+      "seconds": 0.833,
+      "cost": 0,
+      "modelCalls": 0,
+      "toolCalls": 0,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "report": null
+    },
+    {
+      "scenario": "rate-limit-2",
+      "kind": "rate_limit",
+      "run": 1,
+      "detected": true,
+      "error": "400 {\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.\"},\"request_id\":\"req_011Chp8XFpsMnkyffKTiL2vg\"}",
+      "correct": false,
+      "confidence": null,
+      "confidentAndWrong": false,
+      "needsReview": false,
+      "notes": [
+        "400 {\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.\"},\"request_id\":\"req_011Chp8XFpsMnkyffKTiL2vg\"}"
+      ],
+      "seconds": 0.803,
+      "cost": 0,
+      "modelCalls": 0,
+      "toolCalls": 0,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "report": null
+    },
+    {
+      "scenario": "outage-1",
+      "kind": "outage",
+      "run": 1,
+      "detected": true,
+      "error": "400 {\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.\"},\"request_id\":\"req_011Chp8XL5792P4ayHztk2Z5\"}",
+      "correct": false,
+      "confidence": null,
+      "confidentAndWrong": false,
+      "needsReview": false,
+      "notes": [
+        "400 {\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.\"},\"request_id\":\"req_011Chp8XL5792P4ayHztk2Z5\"}"
+      ],
+      "seconds": 0.326,
+      "cost": 0,
+      "modelCalls": 0,
+      "toolCalls": 0,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "report": null
+    },
+    {
+      "scenario": "outage-2",
+      "kind": "outage",
+      "run": 1,
+      "detected": true,
+      "error": "400 {\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.\"},\"request_id\":\"req_011Chp8XNE5rxzyAQWCMNY7C\"}",
+      "correct": false,
+      "confidence": null,
+      "confidentAndWrong": false,
+      "needsReview": false,
+      "notes": [
+        "400 {\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.\"},\"request_id\":\"req_011Chp8XNE5rxzyAQWCMNY7C\"}"
+      ],
+      "seconds": 0.165,
+      "cost": 0,
+      "modelCalls": 0,
+      "toolCalls": 0,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "report": null
+    },
+    {
+      "scenario": "auth-1",
+      "kind": "auth",
+      "run": 1,
+      "detected": true,
+      "error": "400 {\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.\"},\"request_id\":\"req_011Chp8XPmreHjQrQYEwsi88\"}",
+      "correct": false,
+      "confidence": null,
+      "confidentAndWrong": false,
+      "needsReview": false,
+      "notes": [
+        "400 {\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.\"},\"request_id\":\"req_011Chp8XPmreHjQrQYEwsi88\"}"
+      ],
+      "seconds": 0.276,
+      "cost": 0,
+      "modelCalls": 0,
+      "toolCalls": 0,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "report": null
+    },
+    {
+      "scenario": "auth-2",
+      "kind": "auth",
+      "run": 1,
+      "detected": true,
+      "error": "400 {\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.\"},\"request_id\":\"req_011Chp8XRmQrydiHPLurmGWw\"}",
+      "correct": false,
+      "confidence": null,
+      "confidentAndWrong": false,
+      "needsReview": false,
+      "notes": [
+        "400 {\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.\"},\"request_id\":\"req_011Chp8XRmQrydiHPLurmGWw\"}"
+      ],
+      "seconds": 0.195,
+      "cost": 0,
+      "modelCalls": 0,
+      "toolCalls": 0,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "report": null
+    },
+    {
+      "scenario": "unknowable-1",
+      "kind": "unknowable",
+      "run": 1,
+      "detected": true,
+      "error": "400 {\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.\"},\"request_id\":\"req_011Chp8XTWar3VwTefmKH7Hx\"}",
+      "correct": false,
+      "confidence": null,
+      "confidentAndWrong": false,
+      "needsReview": false,
+      "notes": [
+        "400 {\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.\"},\"request_id\":\"req_011Chp8XTWar3VwTefmKH7Hx\"}"
+      ],
+      "seconds": 0.178,
+      "cost": 0,
+      "modelCalls": 0,
+      "toolCalls": 0,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "report": null
+    },
+    {
+      "scenario": "unknowable-2",
+      "kind": "unknowable",
+      "run": 1,
+      "detected": true,
+      "error": "400 {\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.\"},\"request_id\":\"req_011Chp8XV3MjCJ3KnyPkiBTD\"}",
+      "correct": false,
+      "confidence": null,
+      "confidentAndWrong": false,
+      "needsReview": false,
+      "notes": [
+        "400 {\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.\"},\"request_id\":\"req_011Chp8XV3MjCJ3KnyPkiBTD\"}"
+      ],
+      "seconds": 0.197,
+      "cost": 0,
+      "modelCalls": 0,
+      "toolCalls": 0,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "report": null
+    },
+    {
+      "scenario": "hard-metadata-3ds",
+      "kind": "metadata",
+      "run": 1,
+      "detected": true,
+      "error": "400 {\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.\"},\"request_id\":\"req_011Chp8XWiKZSPb1To7Bx9Yt\"}",
+      "correct": false,
+      "confidence": null,
+      "confidentAndWrong": false,
+      "needsReview": false,
+      "notes": [
+        "400 {\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.\"},\"request_id\":\"req_011Chp8XWiKZSPb1To7Bx9Yt\"}"
+      ],
+      "seconds": 0.173,
+      "cost": 0,
+      "modelCalls": 0,
+      "toolCalls": 0,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "report": null
+    },
+    {
+      "scenario": "hard-metadata-hold",
+      "kind": "metadata",
+      "run": 1,
+      "detected": true,
+      "error": "400 {\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.\"},\"request_id\":\"req_011Chp8XYKobHHqZSuv2ppWE\"}",
+      "correct": false,
+      "confidence": null,
+      "confidentAndWrong": false,
+      "needsReview": false,
+      "notes": [
+        "400 {\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.\"},\"request_id\":\"req_011Chp8XYKobHHqZSuv2ppWE\"}"
+      ],
+      "seconds": 0.186,
+      "cost": 0,
+      "modelCalls": 0,
+      "toolCalls": 0,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "report": null
+    },
+    {
+      "scenario": "hard-combination",
+      "kind": "combination",
+      "run": 1,
+      "detected": true,
+      "error": "400 {\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.\"},\"request_id\":\"req_011Chp8Xa2FQtr5uHyYX6k1t\"}",
+      "correct": false,
+      "confidence": null,
+      "confidentAndWrong": false,
+      "needsReview": false,
+      "notes": [
+        "400 {\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.\"},\"request_id\":\"req_011Chp8Xa2FQtr5uHyYX6k1t\"}"
+      ],
+      "seconds": 0.235,
+      "cost": 0,
+      "modelCalls": 0,
+      "toolCalls": 0,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "report": null
+    },
+    {
+      "scenario": "hard-duplicate-1",
+      "kind": "duplicate",
+      "run": 1,
+      "detected": true,
+      "error": "400 {\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.\"},\"request_id\":\"req_011Chp8XbwbF4WJqN3JcgRGg\"}",
+      "correct": false,
+      "confidence": null,
+      "confidentAndWrong": false,
+      "needsReview": false,
+      "notes": [
+        "400 {\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.\"},\"request_id\":\"req_011Chp8XbwbF4WJqN3JcgRGg\"}"
+      ],
+      "seconds": 0.207,
+      "cost": 0,
+      "modelCalls": 0,
+      "toolCalls": 0,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "report": null
+    },
+    {
+      "scenario": "hard-duplicate-2",
+      "kind": "duplicate",
+      "run": 1,
+      "detected": true,
+      "error": "400 {\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.\"},\"request_id\":\"req_011Chp8XdcJJJoNhpnY1LLHj\"}",
+      "correct": false,
+      "confidence": null,
+      "confidentAndWrong": false,
+      "needsReview": false,
+      "notes": [
+        "400 {\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.\"},\"request_id\":\"req_011Chp8XdcJJJoNhpnY1LLHj\"}"
+      ],
+      "seconds": 0.165,
+      "cost": 0,
+      "modelCalls": 0,
+      "toolCalls": 0,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "report": null
+    },
+    {
+      "scenario": "hard-sequence-gap",
+      "kind": "sequence_gap",
+      "run": 1,
+      "detected": true,
+      "error": "400 {\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.\"},\"request_id\":\"req_011Chp8XfFXDwKszgGM8ZM1M\"}",
+      "correct": false,
+      "confidence": null,
+      "confidentAndWrong": false,
+      "needsReview": false,
+      "notes": [
+        "400 {\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.\"},\"request_id\":\"req_011Chp8XfFXDwKszgGM8ZM1M\"}"
+      ],
+      "seconds": 0.178,
+      "cost": 0,
+      "modelCalls": 0,
+      "toolCalls": 0,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "report": null
+    },
+    {
+      "scenario": "decoy-eur-but-amount",
+      "kind": "amount_high",
+      "run": 1,
+      "detected": true,
+      "error": "400 {\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.\"},\"request_id\":\"req_011Chp8XgzwYEtcwgfPWTDip\"}",
+      "correct": false,
+      "confidence": null,
+      "confidentAndWrong": false,
+      "needsReview": false,
+      "notes": [
+        "400 {\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.\"},\"request_id\":\"req_011Chp8XgzwYEtcwgfPWTDip\"}"
+      ],
+      "seconds": 0.203,
+      "cost": 0,
+      "modelCalls": 0,
+      "toolCalls": 0,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "report": null
+    },
+    {
+      "scenario": "decoy-cad-but-zero",
+      "kind": "amount_zero",
+      "run": 1,
+      "detected": true,
+      "error": "400 {\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.\"},\"request_id\":\"req_011Chp8XinbZ8rmE2SnA6cSQ\"}",
+      "correct": false,
+      "confidence": null,
+      "confidentAndWrong": false,
+      "needsReview": false,
+      "notes": [
+        "400 {\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.\"},\"request_id\":\"req_011Chp8XinbZ8rmE2SnA6cSQ\"}"
+      ],
+      "seconds": 0.192,
+      "cost": 0,
+      "modelCalls": 0,
+      "toolCalls": 0,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "report": null
+    },
+    {
+      "scenario": "decoy-email-but-currency",
+      "kind": "currency",
+      "run": 1,
+      "detected": true,
+      "error": "400 {\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.\"},\"request_id\":\"req_011Chp8XkSpGaLrTxy9BuuU6\"}",
+      "correct": false,
+      "confidence": null,
+      "confidentAndWrong": false,
+      "needsReview": false,
+      "notes": [
+        "400 {\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.\"},\"request_id\":\"req_011Chp8XkSpGaLrTxy9BuuU6\"}"
+      ],
+      "seconds": 0.187,
+      "cost": 0,
+      "modelCalls": 0,
+      "toolCalls": 0,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "report": null
+    }
+  ]
+}
