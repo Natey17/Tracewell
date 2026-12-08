@@ -10,5 +10,6 @@ output "instance_id" {
 
 output "ai_investigation_enabled" {
   description = "Whether an Anthropic API key was passed in."
-  value       = var.anthropic_api_key != ""
+  # Only reveals whether a key was set, never the key itself.
+  value       = nonsensitive(var.anthropic_api_key != "")
 }
