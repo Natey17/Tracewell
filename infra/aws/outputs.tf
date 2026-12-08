@@ -8,8 +8,8 @@ output "instance_id" {
   value       = aws_instance.tracewell.id
 }
 
+# Only reveals whether a key was set, never the key itself.
 output "ai_investigation_enabled" {
   description = "Whether an Anthropic API key was passed in."
-  # Only reveals whether a key was set, never the key itself.
   value       = nonsensitive(var.anthropic_api_key != "")
 }
